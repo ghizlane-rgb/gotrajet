@@ -60,4 +60,6 @@ def seed_test_data(db: Session) -> None:
         db.add(Trip(traveler_id=uid, from_city=f, to_city=t, date=d(days), time=time, price_cents=price * 100,
                     seats=seats, max_weight_kg=kg, vehicle="car", vehicle_model=model))
     db.commit()
+    from .routers.shop import seed_couriers
+    seed_couriers(db)
     log.warning("Dev test accounts created (password %s): sender.test@example.com, traveler.test@example.com", TEST_PASSWORD)

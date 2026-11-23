@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .db import Base, SessionLocal, engine
-from .routers import account, admin, auth, market, wallet
+from .routers import account, admin, auth, market, shop, wallet
 from .seed import ensure_admin, seed_test_data
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -58,7 +58,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-for r in (auth.router, market.router, wallet.router, account.router, admin.router):
+for r in (auth.router, market.router, shop.router, wallet.router, account.router, admin.router):
     app.include_router(r)
 
 

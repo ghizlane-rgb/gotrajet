@@ -8,7 +8,7 @@
   // Wording that changes when money is real
   phrase("withdraw", "Retirer mes gains", "Withdraw my earnings", "سحب أرباحي");
   phrase("earningsNote", "Gains après la commission GOTRAJET de 10 %. Ils sont versés dans votre solde à chaque livraison confirmée par code.", "Earnings after the 10% GOTRAJET fee. They reach your balance each time a delivery is confirmed with the code.", "الأرباح بعد عمولة GOTRAJET البالغة 10%. تُضاف إلى رصيدك عند كل تسليم مؤكد بالرمز.");
-  const PUBLIC_PAGES = ["welcome", "onboarding", "login", "register", "forgot", "reset", "home", "results", "detail", "help", "about", "impact", "terms", "privacy", "directory"];
+  const PUBLIC_PAGES = ["welcome", "onboarding", "login", "register", "forgot", "reset", "home", "results", "detail", "help", "about", "impact", "terms", "privacy", "directory", "suivi"];
   const S = { me: null, trips: [], tripsAt: 0, earnings: {}, received: [], conversations: [], lastJson: "", ready: false };
 
   /* ---------- Cloudflare Turnstile (anti-robot check), only when the server has a site key ---------- */
@@ -299,7 +299,7 @@
     closeModal();
     const next = sessionStorage.getItem("gj-after-login");
     sessionStorage.removeItem("gj-after-login");
-    location.hash = next && next !== "#login" ? next : state.space === "traveler" ? "#space-traveler" : "#space-sender";
+    location.hash = next && next !== "#login" ? next : "#" + spaceOf(state.space)[3];
     render();
     if (registering) phoneModal();
   }

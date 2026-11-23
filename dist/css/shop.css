@@ -1,0 +1,688 @@
+/* GOTRAJET — local e-commerce delivery (merchant space, driver space, client tracking). Screens in js/shop.js.
+   Brand tokens only (they flip in dark mode); logical properties so Arabic (RTL) mirrors by itself. */
+
+/* Four spaces: 2 × 2 in the side menu; icons only in the compact top-bar switch. */
+.space-switch:not(.compact)[data-count="4"] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.space-switch:not(.compact)[data-count="4"] button {
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 4px;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+}
+.space-switch.compact[data-count="4"] button span {
+  display: none;
+}
+
+.space-hero.shop {
+  background: linear-gradient(120deg, #062e50 0%, #0b3052 50%, #19876c 100%);
+}
+.space-hero.courier {
+  background: linear-gradient(120deg, #0b3052 0%, #1762a1 55%, #ff8616 130%);
+}
+
+/* Lists of deliveries */
+.so-rows {
+  display: grid;
+  gap: 8px;
+}
+.so-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--navy);
+  text-decoration: none;
+  transition: border-color 0.18s var(--ease), transform 0.18s var(--ease);
+}
+.so-row:hover {
+  border-color: var(--blue);
+  transform: translateY(-1px);
+}
+.so-row-icon,
+.so-mode-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+.so-row-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.so-row-main b,
+.so-row-main small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.so-row-main small,
+.so-row-end small {
+  color: var(--muted);
+}
+.so-row-end {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  text-align: end;
+}
+
+/* Explanations */
+.so-modes,
+.so-facts,
+.so-verify {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.so-modes li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.so-modes li div {
+  display: grid;
+  gap: 2px;
+}
+.so-modes small,
+.so-facts span {
+  color: var(--muted);
+  line-height: 1.45;
+}
+.so-facts li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.so-facts .ico {
+  flex: none;
+  color: var(--green);
+  margin-top: 1px;
+}
+.so-verify {
+  margin: 16px 0 12px;
+  gap: 8px;
+}
+.so-verify li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.so-verify li > span:first-of-type {
+  flex: 1;
+}
+.so-verify li.ok > .ico {
+  color: var(--green);
+}
+
+/* Setup and forms */
+.so-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.so-form {
+  display: grid;
+  gap: 14px;
+}
+.so-geo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.so-new {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: 18px;
+  align-items: start;
+}
+.so-new-main {
+  min-width: 0;
+}
+.so-new-main h2,
+.so-new-side h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.so-sticky {
+  position: sticky;
+  top: 90px;
+}
+.so-sticky .btn.wide {
+  margin-top: 14px;
+}
+.so-sticky .payment-row.total strong {
+  color: var(--orange-text);
+  font-size: 18px;
+}
+.so-mode-pick,
+.so-vehicles {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.so-mode-pick legend,
+.so-vehicles legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.so-vehicles {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+.so-relay-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.so-relay-note .ico {
+  flex: none;
+}
+
+/* Order: steps (legs) */
+.so-legs {
+  display: grid;
+  gap: 14px;
+}
+.so-leg {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.so-leg-open {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px var(--orange-soft);
+}
+.so-leg-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.so-leg-head > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.so-leg-head small {
+  color: var(--muted);
+}
+.so-leg-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--surface);
+  font-weight: 800;
+}
+.so-fromto {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.so-fromto .ico {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+/* Choosing a driver */
+.dispatch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+.dispatch-bar > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dispatch-bar .check-label {
+  margin: 0;
+}
+.so-views,
+.so-status {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+}
+.so-views button,
+.so-status button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.so-views button .ico,
+.so-status button .ico {
+  width: 17px;
+  height: 17px;
+}
+.so-views button.active {
+  background: var(--navy);
+  color: var(--surface);
+}
+.so-status {
+  display: flex;
+}
+.so-status button {
+  flex: 1;
+  justify-content: center;
+}
+.so-status button.active.available {
+  background: var(--green);
+  color: #fff;
+}
+.so-status button.active.busy {
+  background: var(--orange);
+  color: var(--on-orange);
+}
+.so-status button.active.offline {
+  background: var(--navy);
+  color: var(--surface);
+}
+.so-status-line {
+  margin: 10px 0 0;
+}
+.cand-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.cand {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.cand.is-blocked {
+  background: var(--surface-alt);
+}
+.cand.is-blocked .cand-main,
+.cand.is-blocked .cand-dist {
+  opacity: 0.75;
+}
+.cand-rank {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--orange-soft);
+  color: var(--orange-text);
+  font-weight: 800;
+  font-size: 13px;
+}
+.cand-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.cand-main small {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+.cand-main small .ico {
+  width: 14px;
+  height: 14px;
+}
+.cand-dist {
+  display: grid;
+  justify-items: end;
+  text-align: end;
+}
+.cand-dist b {
+  font-size: 17px;
+  color: var(--navy);
+}
+.cand-dist small {
+  color: var(--muted);
+}
+.chip-busy {
+  background: var(--orange-soft);
+  color: var(--orange-text);
+}
+.chip-warn {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.cand-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-alt);
+}
+.cand-picked > span {
+  flex: 1;
+  min-width: 140px;
+  display: grid;
+  gap: 2px;
+}
+.cand-picked small {
+  color: var(--muted);
+}
+
+/* Radar map: drivers around the starting point, to scale */
+.radar {
+  margin: 0 0 14px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.radar svg {
+  width: min(100%, 360px);
+  height: auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--blue-soft) 0%, var(--surface-alt) 70%);
+  border: 1px solid var(--line);
+}
+.radar-ring {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+}
+.radar-label {
+  fill: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.radar-origin {
+  fill: var(--navy);
+  stroke: var(--surface);
+  stroke-width: 3;
+}
+.radar-dot circle {
+  fill: var(--green);
+  stroke: var(--surface);
+  stroke-width: 2.5;
+}
+.radar-dot.busy circle {
+  fill: var(--orange);
+}
+.radar-dot.blocked circle {
+  fill: var(--muted);
+}
+.radar-dot text {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.radar-dot.busy text {
+  fill: var(--on-orange);
+}
+.radar figcaption .ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.radar figcaption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 520px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Codes */
+.code-box {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 12px 0;
+  padding: 16px;
+  border: 2px dashed var(--orange);
+  border-radius: var(--radius);
+  background: var(--orange-soft);
+  text-align: center;
+}
+.code-box small {
+  color: var(--navy);
+}
+.code-box strong {
+  font-family: Manrope, "DM Sans", system-ui, sans-serif;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  padding-inline-start: 0.3em;
+  color: var(--navy);
+}
+.code-box.big strong {
+  font-size: 44px;
+}
+.so-code-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.so-code-form .form-label {
+  flex: 1;
+  min-width: 180px;
+  margin: 0;
+}
+.so-code-form input[name="code"] {
+  font-size: 22px;
+  letter-spacing: 0.25em;
+  text-align: center;
+}
+
+/* Tracking link */
+.so-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.so-link input {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-alt);
+  color: var(--navy);
+  font: inherit;
+}
+
+/* Driver */
+.so-guarantee {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+.so-guarantee div {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+.so-guarantee small {
+  color: var(--muted);
+}
+.so-guarantee strong {
+  font-size: 16px;
+  color: var(--navy);
+}
+.so-guarantee strong.positive {
+  color: var(--green-text);
+}
+.so-jobs {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.so-job {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.so-job header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.so-job header > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.so-job header small {
+  color: var(--muted);
+}
+.so-job .envoi-meta {
+  margin: 12px 0;
+}
+.so-job footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.so-minutes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 8px;
+}
+.so-action .notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+/* Client tracking */
+.track-hero {
+  padding: 26px 28px;
+  margin-bottom: 18px;
+  border-radius: 20px;
+  color: #fff;
+  background: linear-gradient(120deg, #062e50 0%, #0b3052 55%, #1762a1 100%);
+}
+.track-hero .eyebrow {
+  color: #ffd2a6;
+  font-weight: 700;
+}
+.track-hero h1 {
+  margin: 6px 0;
+  color: #fff;
+}
+.track-hero p {
+  margin: 0;
+  color: #dbe7f2;
+}
+
+.so-loading {
+  padding: 20px 0;
+  text-align: center;
+}
+
+@media (max-width: 1040px) {
+  .so-new,
+  .so-setup {
+    grid-template-columns: 1fr;
+  }
+  .so-sticky {
+    position: static;
+  }
+}
+@media (max-width: 640px) {
+  .cand {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "rank main dist" "rank btn btn";
+  }
+  .cand > .avatar {
+    display: none;
+  }
+  .cand-rank {
+    grid-area: rank;
+    align-self: start;
+  }
+  .cand-main {
+    grid-area: main;
+  }
+  .cand-dist {
+    grid-area: dist;
+    align-self: start;
+  }
+  .cand > .btn {
+    grid-area: btn;
+    width: 100%;
+  }
+  .so-guarantee {
+    grid-template-columns: 1fr;
+  }
+  .so-status button {
+    padding: 8px 6px;
+  }
+  .track-hero {
+    padding: 20px;
+  }
+  .code-box strong {
+    font-size: 28px;
+  }
+  .code-box.big strong {
+    font-size: 36px;
+  }
+}

@@ -28,3 +28,6 @@ Dockerfile
 # Vercel CLI local files
 .env*.local
 .vercel/
+
+# Claude Code skills (design tooling, not part of the site)
+.claude/

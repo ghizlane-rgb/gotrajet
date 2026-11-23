@@ -62,6 +62,12 @@ class Settings:
         self.cancel_fee_rate = float(os.getenv("TRAVELER_CANCEL_FEE_RATE", "0.02"))
         self.max_cancels_per_month = int(os.getenv("TRAVELER_MAX_CANCELS_PER_MONTH", "30"))
         self.insurance_fee_cents = int(float(os.getenv("INSURANCE_FEE_MAD", "10")) * 100)
+        # Local e-commerce delivery (merchants → drivers → clients). Keep in sync with SHOP_PRICING in dist/js/shop.js.
+        self.shop_commission_rate = float(os.getenv("SHOP_COMMISSION_RATE", "0.10"))
+        self.shop_local_fee_cents = int(float(os.getenv("SHOP_LOCAL_FEE_MAD", "25")) * 100)
+        self.shop_warehouse_fee_cents = int(float(os.getenv("SHOP_WAREHOUSE_FEE_MAD", "20")) * 100)
+        self.shop_intercity_cents_per_km = int(float(os.getenv("SHOP_INTERCITY_MAD_PER_KM", "0.30")) * 100)
+        self.shop_payout_hours = int(os.getenv("SHOP_PAYOUT_HOURS", "24"))
         self.cash_ttl_hours = int(os.getenv("CASH_TOPUP_TTL_HOURS", "48"))
         self.require_verified_traveler = _bool("REQUIRE_VERIFIED_TRAVELER", True)
         self.payment_mode = os.getenv("PAYMENT_MODE", "sandbox")

@@ -1,0 +1,350 @@
+/* =====================================================================
+   GOTRAJET design pass: accessibility, legibility and consistency.
+   Loaded LAST so it settles conflicts between the earlier layers
+   (style → features → site → smart). Every rule here exists because an
+   automated audit (computed WCAG contrast, font size, touch-target size
+   on every route, light + dark, 390px + 1440px) flagged it.
+   Uses brand tokens only. New tokens live in site.css :root / body.dark:
+     --orange-text  orange that reads on light surfaces (5.7:1 on white)
+     --on-orange    ink for text/icons on an orange fill (7:1)
+     --green-text   (smart.css) green for small text (6:1)
+   ===================================================================== */
+
+/* ---------- 1. Primary actions: readable text on orange ----------
+   White on brand orange is 2.42:1, which fails WCAG for every CTA. The orange fill stays
+   and the label switches to deep navy ink, which also matches the brand mark. */
+.btn {
+  color: var(--on-orange);
+}
+.btn.blue,
+body.dark .btn.blue {
+  color: #fff;
+}
+.btn.blue {
+  background: var(--blue);
+}
+body.dark .btn.blue {
+  background: #1d5f96;
+}
+.btn.ghost {
+  color: inherit;
+}
+.btn.light {
+  color: var(--blue);
+}
+.site-cta,
+.site-cta:hover,
+.space-switch button.active,
+.space-switch button.active .ico {
+  color: var(--on-orange);
+}
+.btn:not(.ghost):not(.outline):not(.light):not(.blue):hover {
+  box-shadow: 0 10px 24px -10px rgba(255, 134, 22, 0.7);
+}
+
+/* ---------- 2. Orange as text: use the accessible orange on light surfaces ---------- */
+.eyebrow-label,
+.stars,
+.calc-result strong,
+#calc-total,
+.stepper li.current > span {
+  color: var(--orange-text);
+}
+.focus-card {
+  border-top-color: var(--orange);
+}
+
+/* ---------- 3. Green as small text ---------- */
+.badge,
+.notice,
+.demo-notice {
+  color: var(--green-text);
+}
+.route-card .photo-badge {
+  color: #136b55; /* sits on a white chip over the photo in both themes */
+  background: #fff;
+  font-weight: 700;
+}
+
+/* ---------- 4. Status badges: legible in light AND dark ----------
+   Text is never colour-only: every badge carries a text label. */
+.badge {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 6px 10px;
+}
+.status-awaiting,
+.status-pending,
+.status-reserved,
+.status-upcoming {
+  background: var(--orange-soft);
+  color: var(--orange-text);
+}
+.status-accepted {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+.status-pickedUp,
+.status-inProgress,
+.status-transit {
+  background: var(--blue-soft);
+  color: var(--navy);
+}
+.status-completed,
+.status-delivered,
+.status-paid {
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+.status-cancelled,
+.status-declined,
+.status-expired {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+body.dark .badge {
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+body.dark .status-awaiting,
+body.dark .status-pending,
+body.dark .status-reserved,
+body.dark .status-upcoming {
+  background: var(--orange-soft);
+  color: var(--orange);
+}
+body.dark .status-accepted,
+body.dark .status-pickedUp,
+body.dark .status-inProgress,
+body.dark .status-transit {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+body.dark .status-cancelled,
+body.dark .status-declined,
+body.dark .status-expired {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* ---------- 5. Dark-mode surfaces that were hard-coded light ---------- */
+body.dark .avatar {
+  background: var(--blue-soft);
+  color: var(--navy);
+  border-color: var(--line);
+}
+body.dark .swap,
+body.dark button.swap {
+  background: var(--surface-alt);
+  color: var(--blue);
+  border-color: var(--line);
+}
+body.dark .role-choices label:has(input:checked) {
+  background: var(--blue-soft);
+  color: var(--navy);
+}
+body.dark .city-chips button {
+  background: var(--surface);
+  color: var(--navy);
+  border-color: var(--line);
+}
+body.dark .city-chips button.active {
+  background: var(--orange);
+  color: var(--on-orange);
+  border-color: var(--orange);
+}
+body.dark .how-number,
+body.dark .step > b {
+  color: var(--on-orange);
+}
+body.dark .danger,
+body.dark .btn.outline.danger {
+  color: var(--danger) !important;
+}
+body.dark .btn.danger:not(.outline) {
+  color: #fff !important;
+}
+
+/* ---------- 6. Minimum type size: nothing below 12px ----------
+   Several mobile media queries shrank meta text to 8–11px. */
+/* Bare <small> renders at ~0.83× its parent (11.7px inside 14px text): keep it relative but ≥12px. */
+small {
+  font-size: max(12px, 0.85em);
+}
+.stars,
+.stars + small,
+.route-meta span,
+.req-price small,
+.map-note,
+.auth-note,
+.divider,
+.photo-badge,
+.eyebrow-label,
+.how-number,
+small.muted,
+.profile-card .stars,
+.profile-card p,
+.dep-route small,
+.live-dot {
+  font-size: 12px;
+}
+.how-number {
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+}
+.eyebrow-label {
+  letter-spacing: 1.2px;
+}
+html[lang="ar"] .eyebrow-label {
+  letter-spacing: 0;
+}
+.tool-card .map-note,
+.tools-grid .map-note {
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* ---------- 7. Touch targets: ≥44px hit areas without moving the layout ----------
+   Small visual controls get an invisible, larger hit area (::after) so tapping is easy
+   on a phone while the design keeps its proportions. */
+/* Controls that are already absolutely positioned (.favorite-button, .password-field button)
+   are their own containing block, so they must NOT be switched to relative here. */
+.icon-button,
+.swap,
+.dots > button,
+.text-link,
+.auth-back,
+.space-switch button,
+.top-actions .site-link {
+  position: relative;
+}
+.icon-button::after,
+.swap::after,
+.favorite-button::after,
+.password-field > button::after,
+.dots > button::after,
+.text-link::after,
+.auth-back::after,
+.space-switch button::after,
+.top-actions .site-link::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+.dots > button::after,
+.space-switch button::after {
+  width: 100%;
+  height: 44px;
+}
+.dots > button::after {
+  width: 24px;
+}
+
+/* Text links with an arrow: icon follows the text and mirrors in RTL. */
+.text-link,
+.auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.text-link .ico,
+.auth-back .ico {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.18s var(--ease);
+}
+.text-link:hover .ico {
+  transform: translateX(3px);
+}
+[dir="rtl"] .text-link:hover .ico.flip {
+  transform: scaleX(-1) translateX(3px);
+}
+.btn .ico.flip {
+  flex-shrink: 0;
+}
+
+/* ---------- 8. Form controls: no iOS zoom-on-focus, comfortable fields ---------- */
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* ---------- 9. RTL: route arrows read in the direction of travel ---------- */
+[dir="rtl"] .route-title > span,
+[dir="rtl"] .dep-route em {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+/* ---------- 10. Small decorative greys that carried meaning ---------- */
+.route-title > span,
+.screen-tile > span,
+.screen-tile .screen-num {
+  color: var(--muted);
+}
+.star-picker button {
+  color: #8494a4; /* unselected star: 3.1:1 non-text contrast */
+}
+.star-picker button.selected,
+.star-picker button[aria-pressed="true"] {
+  color: var(--orange);
+}
+
+/* ---------- 11. Remaining one-offs from the audit ---------- */
+.profile-card .stars {
+  color: var(--orange); /* the profile card is navy in both themes: 5.6:1 */
+}
+.kpi strong {
+  color: var(--orange-text);
+}
+.earnings-box b {
+  color: var(--green-text);
+}
+body.dark .site #coverage .city-chips button {
+  background: var(--surface);
+  color: var(--navy);
+  border-color: var(--line);
+}
+
+/* ---------- 12. Mobile app shell ---------- */
+@media (max-width: 800px) {
+  /* style.css hides the hero tagline on mobile, but a more specific rule re-showed it on top of the intro text. */
+  .hero .hero-tag {
+    display: none;
+  }
+  /* Bottom tab bar: platform-size labels (iOS/Material use 10–12pt), two lines allowed, never overlapping. */
+  .sidebar .nav-link {
+    padding-inline: 4px;
+  }
+  .sidebar .nav-link > span:not(.nav-icon) {
+    font-size: 10.5px;
+    line-height: 1.15;
+    text-align: center;
+    max-width: 100%;
+    overflow-wrap: normal;
+  }
+  .sidebar .nav-link[data-nav="publish"] .nav-icon {
+    color: var(--on-orange);
+  }
+}
+
+/* ---------- 13. Overflow safety ---------- */
+/* The invisible 44px hit areas of controls near the screen edge must not create sideways scroll. */
+#main,
+.topbar {
+  overflow-x: clip;
+}
+/* Long "see all" links drop under the heading instead of pushing it off-screen. */
+.section-heading {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}

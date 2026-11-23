@@ -372,6 +372,9 @@ LEDGER_KEY = {
     "topup": "topup", "payment": "reservation", "refund": "refund", "earning": "earning",
     "payout": "payout", "payout_reversal": "refund", "adjustment": "adjustment",
     "subscription": "subscriptionFee", "cancel_fee": "cancelFee", "fee_refund": "cancelFeeRefund",
+    # local e-commerce delivery (routers/shop.py)
+    "shop_fee": "shopFeeTx", "shop_refund": "shopRefundTx", "shop_payout": "shopPayoutTx",
+    "guarantee_lock": "guaranteeLockTx", "guarantee_release": "guaranteeReleaseTx", "cod_collected": "codCollectedTx",
 }
 
 

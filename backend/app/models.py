@@ -271,3 +271,91 @@ class RouteAlert(Base):
     from_city: Mapped[str] = mapped_column(String(40))
     to_city: Mapped[str] = mapped_column(String(40))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+# ---------- Local e-commerce delivery: merchants, drivers, orders split into legs ----------
+# New tables, so existing databases need no migration.
+
+class Shop(Base):
+    """A merchant's shop: where local deliveries start (instant mode)."""
+    __tablename__ = "shops"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    city: Mapped[str] = mapped_column(String(40))
+    address: Mapped[str] = mapped_column(String(200), default="")
+    phone: Mapped[str] = mapped_column(String(30), default="")
+    lat: Mapped[float] = mapped_column(Float)
+    lng: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    user: Mapped[User] = relationship(lazy="joined")
+
+
+class Courier(Base):
+    """A local delivery driver. guarantee_cents is money locked from their balance: they can only carry
+    parcels whose value it covers (minus what they already carry)."""
+    __tablename__ = "couriers"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    city: Mapped[str] = mapped_column(String(40), index=True)
+    vehicle: Mapped[str] = mapped_column(String(20), default="moto")  # moto | car | bike | van
+    lat: Mapped[float] = mapped_column(Float)
+    lng: Mapped[float] = mapped_column(Float)
+    status: Mapped[str] = mapped_column(String(20), default="offline")  # available | busy | offline
+    busy_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    guarantee_cents: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    user: Mapped[User] = relationship(lazy="joined")
+
+
+class ShopOrder(Base):
+    """A delivery from a merchant to a client. mode: instant (from the shop), warehouse (from the GOTRAJET
+    warehouse), relay (another city: shop → city exit → destination entrance → client, one driver per leg)."""
+    __tablename__ = "shop_orders"
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default=lambda: new_id("SO", 6))
+    merchant_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    mode: Mapped[str] = mapped_column(String(20))
+    from_city: Mapped[str] = mapped_column(String(40))
+    to_city: Mapped[str] = mapped_column(String(40))
+    client_name: Mapped[str] = mapped_column(String(80))
+    client_phone: Mapped[str] = mapped_column(String(30))
+    client_address: Mapped[str] = mapped_column(String(200))
+    content: Mapped[str] = mapped_column(String(200), default="")
+    value_cents: Mapped[int] = mapped_column(Integer, default=0)  # value of the goods
+    cod_cents: Mapped[int] = mapped_column(Integer, default=0)  # cash collected from the client on delivery
+    fee_cents: Mapped[int] = mapped_column(Integer)  # delivery price, paid by the merchant when ordering
+    urgent: Mapped[bool] = mapped_column(Boolean, default=False)
+    client_code: Mapped[str] = mapped_column(String(4))  # the client gives it to the last driver
+    track_token: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), default="open", index=True)  # open | in_progress | delivered | cancelled
+    payout_status: Mapped[str] = mapped_column(String(20), default="none")  # none | pending | paid
+    payout_due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    merchant: Mapped[User] = relationship(lazy="joined")
+
+
+class ShopLeg(Base):
+    """One driver's part of an order. The giver (merchant or previous driver) sees pickup_code; the driver
+    enters it when they take the parcel, which also closes the previous leg."""
+    __tablename__ = "shop_legs"
+    __table_args__ = (UniqueConstraint("order_id", "seq"),)
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default=lambda: new_id("SL"))
+    order_id: Mapped[str] = mapped_column(ForeignKey("shop_orders.id", ondelete="CASCADE"), index=True)
+    seq: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(20), default="local")  # local | intercity
+    city: Mapped[str] = mapped_column(String(40))  # where the leg starts: drivers are searched there
+    start_label: Mapped[str] = mapped_column(String(200))
+    end_label: Mapped[str] = mapped_column(String(200))
+    start_lat: Mapped[float] = mapped_column(Float)
+    start_lng: Mapped[float] = mapped_column(Float)
+    fee_cents: Mapped[int] = mapped_column(Integer, default=0)
+    courier_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="open")  # open | requested | accepted | picked_up | done | cancelled
+    pickup_code: Mapped[str] = mapped_column(String(4))
+    code_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    requested_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    picked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    order: Mapped[ShopOrder] = relationship(lazy="joined")
+    courier: Mapped[User | None] = relationship(lazy="joined")

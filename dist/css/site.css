@@ -20,8 +20,13 @@
   --shadow-lg: 0 30px 60px -24px rgba(4, 30, 55, 0.45);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --container: 1200px;
+  /* Text that must read as "orange" on light surfaces (brand orange is only 2.42:1 on white). */
+  --orange-text: #a84c00;
+  /* Text and icons placed ON an orange fill (6.96:1); does not flip in dark mode. */
+  --on-orange: #041e37;
 }
 body.dark {
+  --orange-text: var(--orange);
   --surface: #172a3c;
   --surface-alt: #101e2c;
   --orange-soft: #3a2a1a;
@@ -410,7 +415,7 @@ body.dark .site-hero .search-card {
   font-size: 14px;
 }
 .site-hero .enhanced-search .field label {
-  font-size: 11px;
+  font-size: 12px;
 }
 .site-hero .enhanced-search .field select,
 .site-hero .enhanced-search .field input {
@@ -1409,7 +1414,7 @@ body.dark .gmap {
   top: 10px;
   inset-inline-end: 10px;
   padding: 6px 10px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .route-map {
   margin-bottom: 18px;
@@ -1745,7 +1750,7 @@ html[lang="ar"] .hero-title .w {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #8fe0c4;
   text-transform: uppercase;
@@ -1850,7 +1855,7 @@ html[lang="ar"] .live-dot {
 }
 .dep-route small {
   color: #9fb6cb;
-  font-size: 11px;
+  font-size: 12px;
 }
 .dep-price {
   direction: ltr;
@@ -2607,7 +2612,7 @@ body.dark .site-hero .search-card {
   background: linear-gradient(180deg, var(--cream) 0%, #fff8f0 100%);
 }
 .site #how .site-eyebrow.dark {
-  color: #d96a00;
+  color: var(--orange-text);
 }
 .site #how .how-step {
   background: linear-gradient(160deg, #0e3a63 0%, #0b3052 100%);
@@ -2622,12 +2627,12 @@ body.dark .site-hero .search-card {
   color: #b9cbdb;
 }
 .site #how .role-switch button.active {
-  background: #ff8616;
-  color: #fff;
+  background: var(--orange);
+  color: var(--on-orange);
   box-shadow: 0 8px 20px -8px rgba(255, 134, 22, 0.6);
 }
 .site #how .role-switch button.active .ico {
-  color: #fff;
+  color: var(--on-orange);
 }
 .site #how .how-steps::before {
   opacity: 0.7;
@@ -2641,7 +2646,9 @@ body.dark .site-hero .search-card {
 }
 .site #routes .route-card {
   --navy: #0b3052;
-  --muted: #7b8b9c;
+  --muted: #5b6b7d;
+  --orange-text: #a84c00;
+  --green-text: #136b55;
   --line: #e2e9ef;
   --blue: #1762a1;
   background: #fff;
@@ -2667,12 +2674,12 @@ body.dark .site-hero .search-card {
   border-color: rgba(11, 48, 82, 0.14);
 }
 .site #coverage .city-chips button.active {
-  background: #ff8616;
-  border-color: #ff8616;
-  color: #fff;
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--on-orange);
 }
 .site #coverage .city-chips button.active .ico {
-  color: #fff;
+  color: var(--on-orange);
 }
 
 /* 4. Why GOTRAJET — full orange, navy cards */
@@ -2704,7 +2711,7 @@ body.dark .site-hero .search-card {
   background: linear-gradient(180deg, #fff8f0 0%, var(--cream) 100%);
 }
 .site #safety .site-eyebrow.dark {
-  color: #d96a00;
+  color: var(--orange-text);
 }
 
 /* 6. Reviews — navy with glass cards */
@@ -2721,9 +2728,9 @@ body.dark .site-hero .search-card {
   border-top-color: rgba(255, 255, 255, 0.12);
 }
 .site #reviews .review-card .avatar {
-  background: #ff8616;
-  border-color: #ff8616;
-  color: #fff;
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--on-orange);
 }
 
 /* 7. FAQ — soft navy tint */
@@ -2952,7 +2959,7 @@ body.dark .topbar {
   background: transparent;
   color: #b9cbdb;
   font-weight: 700;
-  font-size: 11.5px;
+  font-size: 12px;
   white-space: nowrap;
   transition:
     background-color 0.2s,
@@ -3113,7 +3120,7 @@ body.dark .topbar {
   font-size: 12px;
 }
 .kpi.alert strong {
-  color: #ff8616;
+  color: var(--orange-text);
 }
 body.dark .kpi {
   background: #172a3c;
@@ -3134,7 +3141,7 @@ body.dark .kpi {
   justify-items: center;
   gap: 8px;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .stepper li::before {
@@ -3194,7 +3201,7 @@ body.dark .kpi {
 /* Focus parcel / next trip */
 .eyebrow-label {
   display: inline-block;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.4px;
   text-transform: uppercase;
@@ -3232,7 +3239,7 @@ html[lang="ar"] .eyebrow-label {
 }
 .code-mini small {
   color: #9fb6cb;
-  font-size: 10px;
+  font-size: 12px;
 }
 .code-mini b {
   font: 800 20px Manrope, sans-serif;
@@ -3263,7 +3270,7 @@ html[lang="ar"] .eyebrow-label {
   background: #0b3052;
   color: #fff;
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
 }
 a.dt-row:hover {
   background: #fff6ec;
@@ -3302,10 +3309,12 @@ body.dark a.dt-row:hover {
 .quick-link em {
   margin-inline-start: auto;
   font-style: normal;
-  background: #ff8616;
+  background: var(--orange);
+  color: var(--on-orange);
   border-radius: 999px;
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
 }
 .quick-link:hover {
   transform: translateY(-2px);
@@ -3442,11 +3451,11 @@ body.dark .req-card {
   display: inline-flex;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .pay-state.payHeld {
-  background: #fff2e3;
-  color: #b25f00;
+  background: var(--orange-soft);
+  color: var(--orange-text);
 }
 .pay-state.payReleased {
   background: #eaf7f1;
@@ -3656,7 +3665,7 @@ body.dark .req-card {
 }
 .req-price small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .req-grid {
   display: grid;
@@ -3714,7 +3723,7 @@ html[lang="ar"] .req-grid h4 {
   gap: 4px;
 }
 .verify-banner small {
-  color: #6b5a48;
+  color: var(--muted);
 }
 .verify-banner i {
   height: 6px;
@@ -3770,8 +3779,8 @@ body.dark .verify-banner {
   color: #1762a1;
 }
 .doc-missing {
-  background: #fff2e3;
-  color: #b25f00;
+  background: var(--orange-soft);
+  color: var(--orange-text);
 }
 
 /* Profile: the two spaces */
@@ -3868,7 +3877,7 @@ body.dark .verify-banner {
     grid-template-columns: 1fr;
   }
   .stepper li b {
-    font-size: 10px;
+    font-size: 12px;
   }
   .dt-head {
     display: none;
@@ -3889,7 +3898,7 @@ body.dark .verify-banner {
   .dt-row span::before {
     content: attr(data-label);
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--muted);
     margin-bottom: 2px;
   }

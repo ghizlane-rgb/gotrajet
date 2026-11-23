@@ -41,6 +41,7 @@ const paths = {
   heart: "M20 4c-4-4-8 1-8 1S8 0 4 4c-7 7 8 17 8 17S27 11 20 4Z",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 7 7",
   arrow: "M4 12h16m-6-6 6 6-6 6",
+  back: "M20 12H4m6-6-6 6 6 6",
   clock: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 3",
   car: "m3 10 2-6h14l2 6M2 10h20v8H2ZM5 18v3M19 18v3M6 14h.1M18 14h.1",
   settings:
@@ -648,6 +649,7 @@ function updateChrome() {
   if (active === "trip") active = "trips";
   if (active === "request") active = "requests";
   if (["verification", "traveler"].includes(active)) active = "space-traveler";
+  active = NAV_ALIAS[active] || active;
   if (
     [
       "settings",
@@ -674,7 +676,7 @@ function updateChrome() {
     )
     .join("");
   $(".breadcrumb").innerHTML =
-    `${t(state.space === "traveler" ? "travelerSpace" : "senderSpace")} <span>/</span> <b id="crumb">${t({ directory: "screenDirectory", traveler: "become", detail: "tripDetails", checkout: "payment", parcel: "parcel", success: "bookingSuccess", support: "contactSupport", review: "evaluate", "space-sender": "dashboard", "space-traveler": "dashboard", trip: "myTrip", request: "requestDetail", home: "findTrip", parcels: "myShipments" }[route.page] || route.page)}</b>`;
+    `${t(spaceOf(state.space)[4])} <span>/</span> <b id="crumb">${t({ directory: "screenDirectory", traveler: "become", detail: "tripDetails", checkout: "payment", parcel: "parcel", success: "bookingSuccess", support: "contactSupport", review: "evaluate", "space-sender": "dashboard", "space-traveler": "dashboard", trip: "myTrip", request: "requestDetail", home: "findTrip", parcels: "myShipments", ...PAGE_TITLES }[route.page] || route.page)}</b>`;
   $(".top-actions").innerHTML =
     `${spaceSwitch("compact")}<a href="#welcome" class="demo site-link">${icon("globe")}<span>${t("backToSite")}</span></a><select class="language-select" data-language aria-label="${t("language")}">${Object.entries(
       LANGUAGES,
@@ -697,7 +699,7 @@ function render() {
     param: decodeURIComponent(parts.slice(1).join("/")),
   };
   if (!pages[route.page]) route = { page: "home", param: "" };
-  const pageSpace = SENDER_PAGES.includes(route.page) ? "sender" : TRAVELER_PAGES.includes(route.page) ? "traveler" : null;
+  const pageSpace = SENDER_PAGES.includes(route.page) ? "sender" : TRAVELER_PAGES.includes(route.page) ? "traveler" : EXTRA_SPACE_PAGES[route.page] || null;
   if (pageSpace && pageSpace !== state.space) {
     state.space = pageSpace;
     persist();
@@ -711,7 +713,7 @@ function render() {
   main.classList.remove("page-in");
   void main.offsetWidth;
   main.classList.add("page-in");
-  document.title = `${t({ directory: "screenDirectory", detail: "tripDetails", checkout: "payment", traveler: "become", success: "bookingSuccess", support: "contactSupport", tickets: "myRequests", "notification-settings": "notificationPrefs", "traveler-reviews": "travelerReviews", onboarding: "how", review: "evaluate", "space-sender": "senderSpace", "space-traveler": "travelerSpace", trip: "myTrip", request: "requestDetail", parcels: "myShipments" }[route.page] || route.page)} · GOTRAJET`;
+  document.title = `${t({ ...PAGE_TITLES, directory: "screenDirectory", detail: "tripDetails", checkout: "payment", traveler: "become", success: "bookingSuccess", support: "contactSupport", tickets: "myRequests", "notification-settings": "notificationPrefs", "traveler-reviews": "travelerReviews", onboarding: "how", review: "evaluate", "space-sender": "senderSpace", "space-traveler": "travelerSpace", trip: "myTrip", request: "requestDetail", parcels: "myShipments" }[route.page] || route.page)} · GOTRAJET`;
   window.scrollTo({ top: 0, behavior: "instant" });
   setupPage();
 }
@@ -977,10 +979,10 @@ function onboarding() {
 }
 function authPage(kind) {
   const registering = kind === "register";
-  return `<section class="auth-layout"><div class="auth-visual"><a class="auth-brand" href="#welcome">${brand()}</a><h1>${t("tagline")}</h1><p>${t("heroSub")}</p></div><div class="auth-card">${languagePicker()}<a href="#welcome" class="auth-back">← ${t("back")}</a><h1>${t(registering ? "createAccount" : "login")}</h1><p>${t(registering ? "registerSub" : "loginSub")}</p><form id="auth-form" data-kind="${kind}">${registering ? `<div class="role-choices"><label><input type="radio" name="role" value="individual" checked>${t("individual")}</label><label><input type="radio" name="role" value="carrier">${t("carrier")}</label></div>${field(t("name"), "name", "", "text", 'required maxlength="80" autocomplete="name"')}` : ""}${field(t("email"), "email", "", "email", 'required autocomplete="email"')}${registering ? field(t("phone"), "phone", "", "tel", 'required maxlength="30" autocomplete="tel"') : ""}<label class="form-label">${t("password")}<span class="password-field"><input name="password" type="password" minlength="8" required autocomplete="${registering ? "new-password" : "current-password"}"><button type="button" data-action="toggle-password" aria-label="${t("showPassword")}">${icon("eye")}</button></span></label>${registering ? `<label class="check-label"><input type="checkbox" name="terms" required>${t("acceptTerms")} <a href="#terms">↗</a></label>` : `<a href="#forgot" class="text-link forgot-link">${t("forgot")}</a>`}<div class="notice auth-note">${t("authNote")}</div><button class="btn wide">${t(registering ? "register" : "login")}</button></form><div class="divider">${t("or")}</div><div class="social-buttons">${["Google", "Apple", "Facebook"].map((p) => `<button data-action="social" data-value="${p}">${p === "Google" ? '<b class="google-g">G</b>' : p === "Apple" ? "●" : "ⓕ"} ${p}</button>`).join("")}</div><p class="auth-switch">${t(registering ? "already" : "noAccount")} <a href="#${registering ? "login" : "register"}">${t(registering ? "login" : "register")}</a></p>${btn(t("guest"), "home", "ghost")}</div></section>`;
+  return `<section class="auth-layout"><div class="auth-visual"><a class="auth-brand" href="#welcome">${brand()}</a><h1>${t("tagline")}</h1><p>${t("heroSub")}</p></div><div class="auth-card">${languagePicker()}<a href="#welcome" class="auth-back">${icon("back", "flip")}${t("back")}</a><h1>${t(registering ? "createAccount" : "login")}</h1><p>${t(registering ? "registerSub" : "loginSub")}</p><form id="auth-form" data-kind="${kind}">${registering ? `<div class="role-choices"><label><input type="radio" name="role" value="individual" checked>${t("individual")}</label><label><input type="radio" name="role" value="carrier">${t("carrier")}</label></div>${field(t("name"), "name", "", "text", 'required maxlength="80" autocomplete="name"')}` : ""}${field(t("email"), "email", "", "email", 'required autocomplete="email"')}${registering ? field(t("phone"), "phone", "", "tel", 'required maxlength="30" autocomplete="tel"') : ""}<label class="form-label">${t("password")}<span class="password-field"><input name="password" type="password" minlength="8" required autocomplete="${registering ? "new-password" : "current-password"}"><button type="button" data-action="toggle-password" aria-label="${t("showPassword")}">${icon("eye")}</button></span></label>${registering ? `<label class="check-label"><input type="checkbox" name="terms" required>${t("acceptTerms")} <a href="#terms">↗</a></label>` : `<a href="#forgot" class="text-link forgot-link">${t("forgot")}</a>`}<div class="notice auth-note">${t("authNote")}</div><button class="btn wide">${t(registering ? "register" : "login")}</button></form><div class="divider">${t("or")}</div><div class="social-buttons">${["Google", "Apple", "Facebook"].map((p) => `<button data-action="social" data-value="${p}">${p === "Google" ? '<b class="google-g">G</b>' : p === "Apple" ? "●" : "ⓕ"} ${p}</button>`).join("")}</div><p class="auth-switch">${t(registering ? "already" : "noAccount")} <a href="#${registering ? "login" : "register"}">${t(registering ? "login" : "register")}</a></p>${btn(t("guest"), "home", "ghost")}</div></section>`;
 }
 function forgot() {
-  return `<section class="auth-card standalone">${languagePicker()}<a href="#login">← ${t("back")}</a><h1>${t("resetPassword")}</h1><p>${t("resetSub")}</p><form id="forgot-form">${field(t("email"), "email", "", "email", "required")}<button class="btn wide">${t("continue")}</button></form><p class="auth-note">${t("authNote")}</p></section>`;
+  return `<section class="auth-card standalone">${languagePicker()}<a href="#login" class="auth-back">${icon("back", "flip")}${t("back")}</a><h1>${t("resetPassword")}</h1><p>${t("resetSub")}</p><form id="forgot-form">${field(t("email"), "email", "", "email", "required")}<button class="btn wide">${t("continue")}</button></form><p class="auth-note">${t("authNote")}</p></section>`;
 }
 function searchForm(compact = false) {
   return `<form id="search-form" class="search-card ${compact ? "compact-search" : ""}"><div class="tabs"><button type="button" class="tab ${search.mode === "send" ? "active" : ""}" data-action="search-mode" data-value="send">${icon("box")}${t("send")}</button><button type="button" class="tab ${search.mode === "travel" ? "active" : ""}" data-action="search-mode" data-value="travel">${icon("car")}${t("travel")}</button></div><div class="search-grid enhanced-search"><div class="field">${icon("pin")}<label>${t("from")}<select name="from" aria-label="${t("from")}">${options(CITIES, search.from)}</select></label></div><button type="button" class="swap" data-action="swap" aria-label="${t("swap")}">⇄</button><div class="field destination">${icon("pin")}<label>${t("to")}<select name="to" aria-label="${t("to")}">${options(CITIES, search.to)}</select></label></div><div class="field">${icon("box")}<label>${t("type")}<select name="size" aria-label="${t("type")}">${["documents", "small", "medium", "large"].map((k) => `<option value="${k}" ${k === search.size ? "selected" : ""}>${t(k)}</option>`).join("")}</select></label></div><div class="field">${icon("calendar")}<label>${t("departureDate")}<input type="date" name="date" min="${today()}" value="${esc(search.date)}" aria-label="${t("departureDate")}"></label></div><button class="btn">${icon("search")}${t(search.mode === "travel" ? "propose" : "search")}</button></div></form>`;
@@ -989,7 +991,7 @@ function tripCard(trip) {
   return `<article class="route-card"><a href="#detail/${esc(trip.id)}" class="route-photo"><img src="${photos[trip.photo || 0]}" alt="${esc(trip.to)}" loading="lazy"><span class="photo-badge">● ${t("available")}</span></a><button class="favorite-button ${state.favorites.includes(trip.id) ? "saved" : ""}" data-action="favorite" data-value="${esc(trip.id)}" aria-label="${t(state.favorites.includes(trip.id) ? "favoriteRemove" : "favoriteAdd")}">${icon("heart")}</button><div class="route-info"><a href="#detail/${esc(trip.id)}" class="route-title">${esc(trip.from)}<span>→</span>${esc(trip.to)}</a><div class="route-meta"><span>${icon("calendar")}${dateText(trip.date)}</span><span>${freeSeats(trip)} ${t("seats")}</span></div>${trustChips(trip)}<div class="route-bottom"><div class="driver">${avatar(trip.name)}<div>${esc(trip.name)}<div>${stars(trip.rating)} <small>(${trip.reviews})</small></div></div></div><div class="price">${money(trip.price)}</div></div></div></article>`;
 }
 function shipmentCard(p) {
-  return `<article class="shipment"><div class="shipment-header"><span class="box-icon">${icon("box")}</span><div><h3>${t("parcel")} #${esc(p.id)}</h3><small>${esc(p.from)} → ${esc(p.to)}</small></div>${badge(p.status)}</div><div class="progress"><span style="width:${p.status === "delivered" ? 100 : p.status === "transit" ? 68 : p.status === "cancelled" ? 0 : 15}%"></span></div><div class="shipment-foot"><span>${dateText(p.date)}${p.time ? " · " + esc(p.time) : ""}</span><a class="text-link" href="#parcel/${esc(p.id)}">${t("details")} →</a></div></article>`;
+  return `<article class="shipment"><div class="shipment-header"><span class="box-icon">${icon("box")}</span><div><h3>${t("parcel")} #${esc(p.id)}</h3><small>${esc(p.from)} → ${esc(p.to)}</small></div>${badge(p.status)}</div><div class="progress"><span style="width:${p.status === "delivered" ? 100 : p.status === "transit" ? 68 : p.status === "cancelled" ? 0 : 15}%"></span></div><div class="shipment-foot"><span>${dateText(p.date)}${p.time ? " · " + esc(p.time) : ""}</span><a class="text-link" href="#parcel/${esc(p.id)}">${t("details")}${icon("arrow", "flip")}</a></div></article>`;
 }
 function currentShipment() {
   const p = allParcels().find((p) =>
@@ -998,7 +1000,7 @@ function currentShipment() {
   return p ? shipmentCard(p) : empty(btn(t("send"), "send"));
 }
 function howSection() {
-  return `<section class="how-section"><div class="section-heading"><div><h2>${t("how")}</h2><p>${t("howSub")}</p></div><a href="#about" class="text-link">${t("about")} →</a></div><div class="how-grid">${[
+  return `<section class="how-section"><div class="section-heading"><div><h2>${t("how")}</h2><p>${t("howSub")}</p></div><a href="#about" class="text-link">${t("about")}${icon("arrow", "flip")}</a></div><div class="how-grid">${[
     ["request", "box"],
     ["findTraveler", "user"],
     ["confirm", "check"],
@@ -1034,7 +1036,7 @@ function home() {
       )
       .join(
         "",
-      )}</section><section><div class="section-heading"><div><h2>${t("popular")}</h2><p>${t("together")}</p></div><button class="text-link" data-action="all-routes">${t("seeAll")} →</button></div><div class="route-grid">${allTrips().slice(0, 3).map(tripCard).join("")}</div></section><div class="lower-grid"><section><div class="section-heading"><h2>${t("ongoingShipments")}</h2><a class="text-link" href="#parcels">${t("parcels")} →</a></div>${currentShipment()}</section><section class="traveler-promo"><div class="eyebrow">GOTRAJET · ${t("community")}</div><h2>${t("promoTitle")}</h2><p>${t("promoSub")}</p>${btn(t("become") + icon("arrow"), "traveler")}</section></div>${howSection()}<section class="category-section"><div class="section-heading"><div><h2>${t("categories")}</h2><p>${t("categorySub")}</p></div></div><div class="category-grid">${[
+      )}</section><section><div class="section-heading"><div><h2>${t("popular")}</h2><p>${t("together")}</p></div><button class="text-link" data-action="all-routes">${t("seeAll")}${icon("arrow", "flip")}</button></div><div class="route-grid">${allTrips().slice(0, 3).map(tripCard).join("")}</div></section><div class="lower-grid"><section><div class="section-heading"><h2>${t("ongoingShipments")}</h2><a class="text-link" href="#parcels">${t("parcels")}${icon("arrow", "flip")}</a></div>${currentShipment()}</section><section class="traveler-promo"><div class="eyebrow">GOTRAJET · ${t("community")}</div><h2>${t("promoTitle")}</h2><p>${t("promoSub")}</p>${btn(t("become") + icon("arrow"), "traveler")}</section></div>${howSection()}<section class="category-section"><div class="section-heading"><div><h2>${t("categories")}</h2><p>${t("categorySub")}</p></div></div><div class="category-grid">${[
       ["small", "box"],
       ["autoParts", "car"],
       ["food", "leaf"],
@@ -1281,7 +1283,7 @@ function send() {
   }
   return (
     head("send", t("howSub")) +
-    `<div class="steps">${labels.map((k, i) => `<div class="step ${draft.step >= i + 1 ? "active" : ""}"><b>${i + 1}</b>${t(k)}</div>`).join("")}</div><form class="panel parcel-form" id="parcel-form">${body}<div class="detail-actions"><button type="button" class="btn outline" data-action="parcel-back">← ${t(draft.step === 1 ? "cancel" : "back")}</button><button class="btn">${t(draft.step === 4 ? (draft.tripId ? "reservation" : "saveRequest") : "continue")}${icon("arrow")}</button></div></form>`
+    `<div class="steps">${labels.map((k, i) => `<div class="step ${draft.step >= i + 1 ? "active" : ""}"><b>${i + 1}</b>${t(k)}</div>`).join("")}</div><form class="panel parcel-form" id="parcel-form">${body}<div class="detail-actions"><button type="button" class="btn outline" data-action="parcel-back">${icon("back", "flip")}${t(draft.step === 1 ? "cancel" : "back")}</button><button class="btn">${t(draft.step === 4 ? (draft.tripId ? "reservation" : "saveRequest") : "continue")}${icon("arrow")}</button></div></form>`
   );
 }
 function tracking() {
@@ -1840,6 +1842,16 @@ function directory() {
    opening a page of the other space switches automatically.
    Bookings now wait for the traveller's acceptance.
    ===================================================================== */
+/* Spaces: [id, icon, switch label, home page, space name, space description]. shop.js adds the merchant and
+   driver spaces, with their pages (EXTRA_SPACE_PAGES), nav highlights (NAV_ALIAS) and page titles (PAGE_TITLES). */
+const SPACES = [
+  ["sender", "box", "asSender", "space-sender", "senderSpace", "senderSpaceSub"],
+  ["traveler", "car", "asTraveler", "space-traveler", "travelerSpace", "travelerSpaceSub"],
+];
+const EXTRA_SPACE_PAGES = {},
+  NAV_ALIAS = {},
+  PAGE_TITLES = {};
+const spaceOf = (s) => SPACES.find((x) => x[0] === s) || SPACES[0];
 const SENDER_PAGES = ["space-sender", "home", "results", "detail", "checkout", "success", "send", "parcels", "parcel", "tracking", "review", "favorites", "traveler-reviews"];
 const TRAVELER_PAGES = ["space-traveler", "trips", "trip", "requests", "request", "publish", "earnings", "verification", "traveler"];
 const SPACE_NAV = {
@@ -1867,13 +1879,10 @@ const round2 = (n) => Math.round(Number(n) * 100) / 100;
 const netOf = (price) => round2(Number(price) * (1 - COMMISSION));
 
 function spaceSwitch(cls = "") {
-  return `<div class="space-switch ${cls}" role="group" aria-label="${t("switchSpace")}">${[
-    ["sender", "box", "asSender"],
-    ["traveler", "car", "asTraveler"],
-  ]
+  return `<div class="space-switch ${cls}" role="group" aria-label="${t("switchSpace")}" data-count="${SPACES.length}">${SPACES
     .map(
       ([s, i, k]) =>
-        `<button type="button" class="${state.space === s ? "active" : ""}" aria-pressed="${state.space === s}" data-action="switch-space" data-value="${s}">${icon(i)}<span>${t(k)}</span></button>`,
+        `<button type="button" class="${state.space === s ? "active" : ""}" aria-pressed="${state.space === s}" data-action="switch-space" data-value="${s}" title="${esc(t(k))}">${icon(i)}<span>${t(k)}</span></button>`,
     )
     .join("")}</div>`;
 }
@@ -2044,7 +2053,7 @@ function senderSpace() {
     `<div class="kpi-grid">${kpi("box", active.length, t("kpiActive"), "orange")}${kpi("check", delivered.length, t("kpiDelivered"), "green")}${kpi("wallet", money(spent), t("kpiSpent"), "blue")}${kpi("clock", all.filter((p) => p.status === "awaiting").length, t("kpiAwaiting"))}</div>` +
     (focus ? focusParcel(focus) : "") +
     panel(
-      `<div class="section-heading"><h2>${t("myShipments")}</h2><a class="text-link" href="#parcels">${t("seeAll")} →</a></div>${all.length ? dataTable([t("parcel"), t("routeLabel"), t("date"), t("traveler"), t("statusLabel"), t("amount")], all.slice(0, 6).map(shipmentRow)) : `<p class="muted">${t("empty")}</p>`}`,
+      `<div class="section-heading"><h2>${t("myShipments")}</h2><a class="text-link" href="#parcels">${t("seeAll")}${icon("arrow", "flip")}</a></div>${all.length ? dataTable([t("parcel"), t("routeLabel"), t("date"), t("traveler"), t("statusLabel"), t("amount")], all.slice(0, 6).map(shipmentRow)) : `<p class="muted">${t("empty")}</p>`}`,
     ) +
     (state.requests.length
       ? panel(
@@ -2128,7 +2137,7 @@ function parcelDetails() {
           ["departureDate", dateText(p.date) + (p.time ? " · " + esc(p.time) : "")],
           ["duration", esc(trip.duration || "—")],
         ]) +
-        (trip.id ? `<a class="text-link" href="#traveler-reviews/${esc(trip.id)}">${t("travelerReviews")} →</a>` : ""),
+        (trip.id ? `<a class="text-link" href="#traveler-reviews/${esc(trip.id)}">${t("travelerReviews")}${icon("arrow", "flip")}</a>` : ""),
     )}${infoCard(
       "pin",
       "addressesRecipient",
@@ -2295,9 +2304,9 @@ function travelerSpace() {
     travelerAccount() +
     `<div class="kpi-grid">${kpi("wallet", money(e.thisMonth), t("kpiMonthEarnings"), "orange")}${kpi("clock", money(e.pending), t("kpiPendingEarnings"), "blue")}${kpi("bell", waiting.length, t("kpiRequests"), waiting.length ? "alert" : "")}${kpi("box", e.delivered.length, t("kpiCarried"), "green")}</div>` +
     `<div class="space-columns"><div>${next ? nextTripCard(next) : panel(`<p>${t("noTripYet")}</p>${btn(t("propose"), "publish", "")}`)}</div><div>${panel(
-      `<div class="section-heading"><h2>${t("toHandle")}</h2><a class="text-link" href="#requests">${t("seeAll")} →</a></div>${waiting.length ? waiting.slice(0, 3).map(requestMini).join("") : `<p class="muted">${t("noRequests")}</p>`}`,
+      `<div class="section-heading"><h2>${t("toHandle")}</h2><a class="text-link" href="#requests">${t("seeAll")}${icon("arrow", "flip")}</a></div>${waiting.length ? waiting.slice(0, 3).map(requestMini).join("") : `<p class="muted">${t("noRequests")}</p>`}`,
     )}${panel(
-      `<div class="section-heading"><h2>${t("earnings")}</h2><a class="text-link" href="#earnings">${t("seeAll")} →</a></div><div class="earn-big"><small>${t("available")}</small><strong>${money(e.available)}</strong></div>${e.delivered
+      `<div class="section-heading"><h2>${t("earnings")}</h2><a class="text-link" href="#earnings">${t("seeAll")}${icon("arrow", "flip")}</a></div><div class="earn-big"><small>${t("available")}</small><strong>${money(e.available)}</strong></div>${e.delivered
         .slice(0, 3)
         .map((r) => {
           const trip = reqTrip(r);
@@ -2425,10 +2434,7 @@ function verificationPage() {
   );
 }
 function spaceCards() {
-  return `<div class="space-cards">${[
-    ["sender", "space-sender", "box", "senderSpace", "senderSpaceSub"],
-    ["traveler", "space-traveler", "car", "travelerSpace", "travelerSpaceSub"],
-  ]
+  return `<div class="space-cards">${SPACES.map(([s, i, , p, k, sub]) => [s, p, i, k, sub])
     .map(
       ([s, p, i, k, sub]) =>
         `<a class="space-card ${s} ${state.space === s ? "active" : ""}" href="#${p}">${icon(i)}<span><b>${t(k)}</b><small>${t(sub)}</small></span><span>›</span></a>`,
@@ -3195,9 +3201,10 @@ const actions = {
     render();
   },
   "switch-space": (el) => {
-    state.space = el.dataset.value === "traveler" ? "traveler" : "sender";
+    const space = spaceOf(el.dataset.value);
+    state.space = space[0];
     persist();
-    go(state.space === "traveler" ? "space-traveler" : "space-sender");
+    go(space[3]);
   },
   "request-tab": (el) => {
     requestTab = el.dataset.value;
@@ -3829,5 +3836,6 @@ window.addEventListener("hashchange", () => {
   if (route.page === "review") ratingValue = 0;
   render();
 });
-// With the backend, js/server.js loads the account first, then renders.
-if (!window.GJ_SERVER) render();
+// With the backend, js/server.js loads the account first, then renders. Without it, render once every
+// script has loaded, so modules after app.js (shop.js) have registered their pages.
+if (!window.GJ_SERVER) document.addEventListener("DOMContentLoaded", () => render(), { once: true });

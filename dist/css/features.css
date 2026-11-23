@@ -42,7 +42,7 @@
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 7px;
-  font-size: 11px;
+  font-size: 12px;
   max-width: 110px;
 }
 .top-actions {
@@ -97,7 +97,7 @@
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 16px;
 }
 .demo-notice .ico {
@@ -118,11 +118,11 @@
 .block {
   display: block;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 6px;
 }
 .positive {
-  color: var(--green);
+  color: var(--green-text);
 }
 .danger {
   color: #ba4141 !important;
@@ -360,7 +360,7 @@
   position: absolute;
   bottom: 20px;
   left: 30px;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 3px;
   color: #c1ceda;
 }
@@ -419,7 +419,7 @@
   margin-top: 18px;
 }
 .auth-back {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .role-choices {
@@ -457,7 +457,7 @@
   flex-shrink: 0;
 }
 .auth-note {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
   color: var(--muted);
 }
@@ -487,7 +487,7 @@
   align-items: center;
   gap: 14px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   margin: 25px 0 18px;
 }
 .divider:before,
@@ -507,7 +507,7 @@
   background: white;
   padding: 12px 8px;
   border-radius: 7px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .google-g {
   color: #4285f4;
@@ -516,14 +516,14 @@
 }
 .auth-switch {
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
 }
 .auth-switch a {
   color: var(--blue);
   font-weight: 700;
 }
 .auth-card > .ghost {
-  font-size: 11px;
+  font-size: 12px;
 }
 .auth-card.standalone {
   min-height: auto;
@@ -598,7 +598,7 @@
   grid-column: 3/5;
 }
 .enhanced-search .field > label {
-  font-size: 9px;
+  font-size: 12px;
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -667,7 +667,7 @@
 }
 .driver small {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 .route-info .price {
   font-size: 15px;
@@ -693,7 +693,7 @@
   flex-direction: column;
   align-items: center;
   gap: 13px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .how-grid > div:not(:last-child):after {
   content: "→";
@@ -725,7 +725,7 @@
   height: 21px;
   line-height: 21px;
   border-radius: 50%;
-  font-size: 10px;
+  font-size: 12px;
 }
 .category-section {
   margin-top: 28px;
@@ -750,7 +750,7 @@
   color: #ffaf57;
 }
 .safety-banner p {
-  font-size: 11px;
+  font-size: 12px;
   color: #bdcfdf;
   margin: 6px 0 0;
 }
@@ -759,10 +759,10 @@
   color: white;
 }
 .trust-strip {
-  font-size: 11px;
+  font-size: 12px;
 }
 .trust-item {
-  color: #6c889f;
+  color: var(--muted);
 }
 .trust-item > .ico {
   width: 23px;
@@ -785,7 +785,7 @@
   position: relative;
 }
 .result-row h3 small {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--muted);
 }
@@ -817,7 +817,7 @@
   color: var(--muted);
 }
 .map-note {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.8;
 }
@@ -918,7 +918,7 @@
 .payment-option small {
   display: block;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 4px;
 }
 .success-card {
@@ -1007,8 +1007,8 @@
   color: var(--navy);
 }
 .earnings-box small {
-  font-size: 11px;
-  color: #78998e;
+  font-size: 12px;
+  color: var(--muted);
 }
 .traveler-hero {
   padding: 50px 35px;
@@ -1048,7 +1048,7 @@
   font-size: 16px;
 }
 .benefit-grid p {
-  font-size: 11px;
+  font-size: 12px;
 }
 /* Account, communication and preference screens */
 .chat-header {
@@ -1062,7 +1062,7 @@
 .chat-header .avatar {
   width: 30px;
   height: 30px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .chat-body {
   max-height: 450px;
@@ -1076,7 +1076,7 @@
   display: block;
   text-align: end;
   opacity: 0.7;
-  font-size: 8px;
+  font-size: 12px;
   margin-top: 6px;
 }
 .notification-row {
@@ -1113,7 +1113,7 @@
   display: block;
   margin-top: 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .unread-dot {
   width: 7px;
@@ -1179,7 +1179,7 @@
   border-radius: 50%;
 }
 .bank-card > span {
-  font-size: 11px;
+  font-size: 12px;
 }
 .bank-card > strong {
   font-size: 20px;
@@ -1189,7 +1189,7 @@
 .bank-card > div {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
 }
 .bank-card .text-link {
   color: #cedfee;
@@ -1315,14 +1315,14 @@
   position: absolute;
   inset-inline-end: 15px;
   top: 15px;
-  color: #b5c2ce;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 12px;
 }
 .screen-tile > span:last-child {
   position: absolute;
   inset-inline-end: 18px;
   bottom: 20px;
-  color: #b5c2ce;
+  color: var(--muted);
 }
 .screen-tile h3 {
   font-size: 12px;
@@ -1692,7 +1692,7 @@ body.dark .impact-scene {
     font-size: 38px;
   }
   .welcome-benefits {
-    font-size: 11px;
+    font-size: 12px;
   }
   .benefit-grid {
     grid-template-columns: 1fr;
@@ -1736,7 +1736,7 @@ body.dark .impact-scene {
     gap: 10px;
   }
   .how-grid b {
-    font-size: 10px;
+    font-size: 12px;
   }
   .how-grid > div:not(:last-child):after {
     right: -11px;
@@ -1757,13 +1757,13 @@ body.dark .impact-scene {
     gap: 12px;
   }
   .results-bar > span {
-    font-size: 10px;
+    font-size: 12px;
   }
   .filter-actions select {
     max-width: 135px;
   }
   .welcome-benefits > div {
-    font-size: 10px;
+    font-size: 12px;
   }
   .welcome-scene .auth-language {
     top: 18px;
@@ -1783,7 +1783,7 @@ body.dark .impact-scene {
     gap: 9px;
   }
   .language-select {
-    font-size: 10px;
+    font-size: 12px;
     width: 78px;
     padding: 6px 3px;
   }
@@ -1795,7 +1795,7 @@ body.dark .impact-scene {
   }
   .nav-link {
     min-width: 0;
-    font-size: 8px;
+    font-size: 12px;
     padding: 10px 3px;
   }
   .nav-link .nav-icon .ico {
@@ -1803,7 +1803,7 @@ body.dark .impact-scene {
     height: 21px;
   }
   .sidebar .nav-link > span:not(.nav-icon) {
-    font-size: 8px;
+    font-size: 12px;
   }
   .sidebar .nav-link[data-nav="publish"] .nav-icon {
     border-radius: 50%;
@@ -1853,7 +1853,7 @@ body.dark .impact-scene {
     gap: 0;
   }
   .welcome-benefits > div {
-    font-size: 9px;
+    font-size: 12px;
     gap: 10px;
     padding: 0 7px;
   }
@@ -1863,7 +1863,7 @@ body.dark .impact-scene {
   }
   .welcome-caption {
     left: 22px;
-    font-size: 8px;
+    font-size: 12px;
     bottom: 18px;
   }
   .auth-card {
@@ -1878,10 +1878,10 @@ body.dark .impact-scene {
     border-radius: 0;
   }
   .auth-card .form-label {
-    font-size: 11px;
+    font-size: 12px;
   }
   .social-buttons button {
-    font-size: 10px;
+    font-size: 12px;
     padding: 12px 6px;
   }
   .onboarding-art {
@@ -1942,7 +1942,7 @@ body.dark .impact-scene {
     min-height: 54px;
   }
   .tabs .tab {
-    font-size: 10px;
+    font-size: 12px;
     gap: 6px;
   }
   .tabs .tab .ico {
@@ -1975,7 +1975,7 @@ body.dark .impact-scene {
     font-size: 14px;
   }
   .route-info .driver {
-    font-size: 9px;
+    font-size: 12px;
   }
   .route-card .route-photo {
     min-height: 160px;
@@ -1999,7 +1999,7 @@ body.dark .impact-scene {
     padding: 20px 15px;
   }
   .how-section .section-heading > a {
-    font-size: 9px;
+    font-size: 12px;
     max-width: 75px;
     text-align: end;
   }
@@ -2011,7 +2011,7 @@ body.dark .impact-scene {
     display: none;
   }
   .how-grid b {
-    font-size: 11px;
+    font-size: 12px;
   }
   .how-icon {
     width: 51px;
@@ -2022,7 +2022,7 @@ body.dark .impact-scene {
     gap: 10px;
   }
   .category {
-    font-size: 11px;
+    font-size: 12px;
   }
   .safety-banner {
     padding: 20px 16px;
@@ -2032,7 +2032,7 @@ body.dark .impact-scene {
     font-size: 14px;
   }
   .safety-banner p {
-    font-size: 10px;
+    font-size: 12px;
   }
   .safety-banner > .ico {
     width: 32px;
@@ -2042,7 +2042,7 @@ body.dark .impact-scene {
     padding: 8px;
   }
   .trust-strip .trust-item {
-    font-size: 9px;
+    font-size: 12px;
   }
   .results-bar {
     align-items: flex-start;
@@ -2053,7 +2053,12 @@ body.dark .impact-scene {
     justify-content: space-between;
   }
   .filter-actions select {
-    max-width: 170px;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+  .filter-actions .btn {
+    flex-shrink: 0;
   }
   .result-list .result-row {
     flex-wrap: wrap;
@@ -2067,7 +2072,7 @@ body.dark .impact-scene {
   .result-row > .avatar {
     width: 33px;
     height: 33px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .result-price {
     padding-inline-start: 44px;
@@ -2075,16 +2080,16 @@ body.dark .impact-scene {
     gap: 12px;
   }
   .result-price .btn {
-    font-size: 10px;
+    font-size: 12px;
   }
   .result-row h3 {
     font-size: 12px;
   }
   .result-row p {
-    font-size: 10px;
+    font-size: 12px;
   }
   .result-row .badge {
-    font-size: 8px;
+    font-size: 12px;
   }
   .result-row > .favorite-inline {
     position: absolute;
@@ -2114,7 +2119,7 @@ body.dark .impact-scene {
     gap: 12px;
   }
   .page-heading > .btn {
-    font-size: 9px;
+    font-size: 12px;
     max-width: 145px;
     line-height: 1.7;
   }
@@ -2126,11 +2131,11 @@ body.dark .impact-scene {
     gap: 0;
   }
   .traveler-row .text-link {
-    font-size: 9px;
+    font-size: 12px;
     max-width: 100px;
   }
   .detail-layout .payment-row {
-    font-size: 11px;
+    font-size: 12px;
   }
   .total-row {
     padding: 20px 16px;
@@ -2156,7 +2161,7 @@ body.dark .impact-scene {
     gap: 6px;
   }
   .steps .step {
-    font-size: 8px;
+    font-size: 12px;
     max-width: 25%;
     text-align: center;
     line-height: 1.6;
@@ -2171,21 +2176,21 @@ body.dark .impact-scene {
     padding: 17px;
   }
   .parcel-form .form-label {
-    font-size: 11px;
+    font-size: 12px;
   }
   .trip-choice {
     gap: 9px;
     padding: 13px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .trip-choice p {
-    font-size: 10px;
+    font-size: 12px;
   }
   .trip-choice strong {
-    font-size: 11px;
+    font-size: 12px;
   }
   .payment-row {
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.8;
   }
   .payment-row > b {
@@ -2196,7 +2201,7 @@ body.dark .impact-scene {
     justify-content: space-between;
   }
   .segment-tabs .tab {
-    font-size: 10px;
+    font-size: 12px;
     padding: 14px 4px;
   }
   .shipment-foot {
@@ -2207,10 +2212,10 @@ body.dark .impact-scene {
     line-height: 1.7;
   }
   .shipment-header .badge {
-    font-size: 8px;
+    font-size: 12px;
   }
   .shipment-header small {
-    font-size: 9px;
+    font-size: 12px;
   }
   .shipment-header {
     gap: 9px;
@@ -2230,10 +2235,10 @@ body.dark .impact-scene {
   }
   .chat-header {
     padding: 14px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .chat-header .badge {
-    font-size: 8px;
+    font-size: 12px;
     padding: 5px 6px;
   }
   .chat-header .avatar {
@@ -2244,7 +2249,7 @@ body.dark .impact-scene {
     min-width: 160px;
   }
   .conversation b {
-    font-size: 11px;
+    font-size: 12px;
   }
   .conversations {
     border-bottom: 1px solid var(--line);
@@ -2269,10 +2274,10 @@ body.dark .impact-scene {
     font-size: 17px;
   }
   .profile-card .stars {
-    font-size: 9px;
+    font-size: 12px;
   }
   .profile-card p {
-    font-size: 10px;
+    font-size: 12px;
   }
   .setting {
     padding: 17px 14px;
@@ -2293,7 +2298,7 @@ body.dark .impact-scene {
   .wallet-card .btn {
     margin-inline-start: auto;
     max-width: 135px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .star-picker {
     gap: 13px;
@@ -2309,14 +2314,14 @@ body.dark .impact-scene {
     min-height: 125px;
   }
   .screen-tile h3 {
-    font-size: 10px;
+    font-size: 12px;
   }
   .screen-tile > .ico {
     width: 26px;
     height: 26px;
   }
   .screen-num {
-    font-size: 9px;
+    font-size: 12px;
   }
   .impact-scene {
     min-height: 650px;

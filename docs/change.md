@@ -1,5 +1,44 @@
 # GOTRAJET — Changes
 
+## 23 November 2026 — Local e-commerce delivery (merchants, drivers, clients)
+
+A third business next to parcels and carpooling: shops deliver to their clients with nearby verified drivers. Two new spaces appear in the space switch: **Commerçant** and **Livreur**. The client follows the order from a link and needs no account.
+
+| Rule | Detail |
+| --- | --- |
+| Choosing a driver | The merchant sees the drivers of the city **ranked by distance** from the pickup point (e.g. 340 m, 1.1 km, 2.5 km), as a list or on a to-scale radar map, with travel time, rating and deliveries. A **busy** driver shows "free in 25 min" and their time includes that wait. **Urgent** orders are sorted by arrival time instead. Offline drivers are hidden. |
+| Driver verification | Phone, ID document and selfie (face check by the team), as for travellers. An unverified driver cannot go online. |
+| Guarantee | Each driver locks a guarantee from their balance. They can only be chosen for, or accept, a parcel whose value (or cash to collect, if higher) their **free** guarantee covers. Guarantee covering current jobs cannot be withdrawn. |
+| Modes | **Instant**: pickup at the shop. **Warehouse**: pickup at the GOTRAJET warehouse of the city. **Relay** (client in another city): 3 drivers, shop → motorway exit → destination city entrance → client. |
+| Handoff codes | Each driver types the code shown by the giver (merchant, warehouse or previous driver). That closes and pays the previous leg. The last driver types the **client's code** (sent by SMS, shown on the tracking page). |
+| Money | Fee per leg: 25 MAD local, 20 MAD from the warehouse, intercity 0.30 MAD/km (rounded to 5 MAD). It is paid by the merchant when ordering and refunded if cancelled before the first pickup. Drivers earn their leg's fee minus **10 %** commission. Cash collected from the client is booked against the driver (they hold it) and paid to the merchant **24 h** after delivery. All values can be changed with `SHOP_*` settings. |
+
+**Screens:** `#space-shop`, `#shop-new`, `#shop-orders`, `#shop-order/{id}`, `#space-courier`, `#courier-job/{id}`, `#suivi/{token}` (public). They work in FR/EN/AR, light and dark, at 390–1440 px. In the static demo, demo drivers accept and deliver by themselves, and two shops offer jobs to your own driver profile.
+**API** (`backend/app/routers/shop.py`): `GET/PUT /api/me/shop`, `POST /api/shop/orders`, `GET /api/shop/orders/{id}`, `GET …/legs/{seq}/couriers`, `POST …/legs/{seq}/request|withdraw`, `POST /api/shop/orders/{id}/cancel`, `GET/PUT /api/me/courier`, `POST /api/me/courier/status|position|guarantee|guarantee/release`, `GET /api/courier/legs/{id}`, `POST /api/courier/legs/{id}/accept|decline|pickup|deliver`, `GET /api/track/{token}`. New tables `shops`, `couriers`, `shop_orders`, `shop_legs`, created automatically. The dev seed makes Youssef B. and Salma E. drivers in Casablanca.
+**Files:** `dist/js/shop.js`, `dist/css/shop.css` (new); small hooks in `app.js` (`SPACES`, `EXTRA_SPACE_PAGES`, `NAV_ALIAS`, `PAGE_TITLES`; the first render now waits for every script) and `server.js` (`#suivi` is public). City points, speeds and the fee formula exist in both `shop.js` and `shop.py`, so keep them identical.
+**Tests:** `backend/tests/test_shop.py` (4 tests), `tests/shop_checks.py` (30 browser checks, static demo), `tests/server_shop_e2e.py` (merchant + driver + client on the real backend, 11 checks). `browser_checks.py` (318 screens + 24 flows) and `smart_checks.py` (47/47) still pass.
+**Not done yet:** admin screens for warehouses and drivers' guarantees. Driver positions come from the phone's GPS when allowed, otherwise the city centre.
+
+## 20 November 2026 — Design pass: readability, accessibility, RTL
+
+An automated audit measured every route in light and dark mode at 1440px and 390px: the real contrast of every visible text element, its font size, touch-target size and horizontal overflow. The brand palette and fonts are unchanged. Only how the colours are used changed.
+
+| Area | Before | After |
+| --- | --- | --- |
+| Text contrast (WCAG AA) | 167 failing element types | 0, apart from the Google "G" and GOTRAJET wordmark (logos) and text over the hero photo, which the script can't measure |
+| Primary buttons | White on orange, 2.42:1 (fails) | Deep navy ink on the same orange, 6.96:1 (`--on-orange`) |
+| Secondary text | `--muted` #7b8b9c, 3.25–3.49:1 | #5b6b7d, 4.8–5.5:1 on every light surface |
+| Orange / green used as text | 2.42:1 / 4.45:1 | `--orange-text` #a84c00 (5.7:1), `--green-text` #136b55 (6:1); dark mode keeps the bright tones |
+| Text size | 131 rules below 12px (some at 8–9px, including buttons) | 12px minimum; 10.5px only for the mobile tab bar labels, as on iOS and Android |
+| Dark mode | Status badges, avatars, swap button, city chips and role choice kept light-mode colours (down to 1.28:1) | All follow the theme tokens |
+| Touch targets | Top-bar icons, swap, favourite, carousel dots, text links: 8–29px | Invisible hit areas of at least 44px, with no visual change |
+| Arabic (RTL) | Route arrows and "see all →" links pointed the wrong way | Direction-aware SVG arrows (`icon("arrow"/"back", "flip")`) |
+| Mobile forms | Inputs under 16px made iOS zoom on focus | 16px inputs at ≤640px |
+| Bugs fixed on the way | The mobile hero tagline covered the intro text; the results toolbar could overflow at 390px | Fixed |
+
+**Files:** new `dist/css/design.css`, loaded last. It holds the cross-cutting fixes, and every rule explains why it exists. The tokens are in `style.css` (`--muted`) and `site.css` (`--orange-text`, `--on-orange`). Hard-coded colours were replaced with tokens where they're declared. In `app.js`, the text arrows became SVG icons.
+**Checks:** `tests/browser_checks.py` (276 screens + 24 flows, no overflow or JS errors) and `tests/smart_checks.py` (47/47) pass. The mobile `www/` build includes and caches `design.css` offline.
+
 ## 18 November 2026 — Traveller pricing and account
 
 | Rule | Detail |

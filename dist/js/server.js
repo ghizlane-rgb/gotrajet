@@ -327,16 +327,31 @@
     go("welcome");
   };
   submits["forgot-form"] = async (form) => {
-    const res = await run(() => api("/api/auth/password/forgot", { method: "POST", body: { email: new FormData(form).get("email"), captcha: captchaOf(form) } }));
+    const email = String(new FormData(form).get("email") || "").trim();
+    const res = await run(() => api("/api/auth/password/forgot", { method: "POST", body: { email, captcha: captchaOf(form), lang: language } }));
     if (!res) return resetCaptcha(form);
-    modal(`<h2>${t("resetPassword")}</h2><p>${t("resetSent")}</p>${res.devToken ? `<div class="notice">${t("devOnly")} <a href="#reset/${esc(res.devToken)}">${t("resetPassword")}</a></div>` : ""}`);
+    const gmail = /@(gmail|googlemail)\.com$/i.test(email);
+    modal(
+      `<h2>${icon("check")} ${t("resetPassword")}</h2><p><b>${fill("resetSentTo", { email: `<span dir="ltr">${esc(email)}</span>` })}</b></p><p>${t("resetSent")}</p>` +
+        (res.devToken ? `<div class="notice">${t("devOnly")} <a href="#reset/${esc(res.devToken)}">${t("resetPassword")}</a></div>` : "") +
+        `<div class="detail-actions">${gmail ? `<a class="btn" href="https://mail.google.com/" target="_blank" rel="noopener">${t("resetOpenGmail")}</a>` : ""}<button class="btn outline" data-action="close">${t("close")}</button></div>`,
+    );
+    resetCaptcha(form);
   };
   pages.reset = () =>
-    `<section class="auth-card standalone">${languagePicker()}<h1>${t("resetPassword")}</h1><form id="reset-form">${field(t("newPassword"), "password", "", "password", 'required minlength="8" autocomplete="new-password"')}${field(t("confirmPassword"), "confirmation", "", "password", 'required minlength="8" autocomplete="new-password"')}<button class="btn wide">${t("save")}</button></form></section>`;
+    `<section class="auth-card standalone">${languagePicker()}<h1>${t("resetPassword")}</h1><p>${t("resetNewSub")}</p><p id="reset-expired" class="notice" role="alert" hidden>${t("resetExpiredSub")} <a class="text-link" href="#forgot">${t("resetAskNew")}</a></p><form id="reset-form">${field(t("newPassword"), "password", "", "password", 'required minlength="8" autocomplete="new-password"')}${field(t("confirmPassword"), "confirmation", "", "password", 'required minlength="8" autocomplete="new-password"')}<button class="btn wide">${t("save")}</button></form></section>`;
   submits["reset-form"] = async (form) => {
     const d = Object.fromEntries(new FormData(form));
     if (d.password !== d.confirmation) return toast(t("passwordMismatch"));
-    if (await run(() => api("/api/auth/password/reset", { method: "POST", body: { token: route.param, password: d.password } }))) {
+    let expired = false;
+    const ok = await run(() =>
+      api("/api/auth/password/reset", { method: "POST", body: { token: route.param, password: d.password } }).catch((e) => {
+        expired = e?.detail === "link_expired";
+        throw e;
+      }),
+    );
+    if (expired) $("#reset-expired")?.removeAttribute("hidden");
+    if (ok) {
       toast(t("passwordChanged"));
       go("login");
     }

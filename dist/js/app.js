@@ -619,7 +619,7 @@ function updateChrome() {
   document.body.classList.toggle("dark", !!state.preferences.dark);
   document.body.classList.toggle(
     "auth-view",
-    ["welcome", "onboarding", "login", "register", "forgot"].includes(
+    ["welcome", "onboarding", "login", "register", "forgot", "reset"].includes(
       route.page,
     ),
   );

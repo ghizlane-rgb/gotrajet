@@ -1,3 +1,4 @@
+import html
 import logging
 import re
 import secrets
@@ -48,6 +49,56 @@ class CodeIn(BaseModel):
 class ForgotIn(BaseModel):
     email: str = Field(max_length=254)
     captcha: str | None = Field(default=None, max_length=4096)
+    lang: str = Field(default="fr", pattern="^(fr|en|ar)$")  # language of the e-mail
+
+
+RESET_HOURS = 1
+RESET_MAIL = {
+    "fr": ("Réinitialisez votre mot de passe GOTRAJET",
+           "Bonjour {name},",
+           "Vous avez demandé à changer le mot de passe de votre compte GOTRAJET. Cliquez sur le bouton ci-dessous pour "
+           "en choisir un nouveau. Le lien est valable 1 heure et ne fonctionne qu’une fois.",
+           "Choisir un nouveau mot de passe",
+           "Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail : votre mot de passe ne change pas."),
+    "en": ("Reset your GOTRAJET password",
+           "Hello {name},",
+           "You asked to change the password of your GOTRAJET account. Click the button below to choose a new one. "
+           "The link is valid for 1 hour and works only once.",
+           "Choose a new password",
+           "If you did not ask for this, ignore this e-mail: your password stays the same."),
+    "ar": ("إعادة تعيين كلمة مرور GOTRAJET",
+           "مرحباً {name}،",
+           "طلبت تغيير كلمة مرور حسابك على GOTRAJET. اضغط على الزر أدناه لاختيار كلمة مرور جديدة. "
+           "الرابط صالح لمدة ساعة واحدة ويعمل مرة واحدة فقط.",
+           "اختيار كلمة مرور جديدة",
+           "إذا لم تطلب ذلك، تجاهل هذه الرسالة: كلمة مرورك لن تتغير."),
+}
+
+
+def reset_mail(lang: str, name: str, link: str) -> tuple[str, str, str]:
+    """Subject, plain text and HTML of the password-reset e-mail."""
+    subject, hello, body, button, ignore = RESET_MAIL.get(lang, RESET_MAIL["fr"])
+    hello = hello.format(name=name.split(" ")[0] if name else "")
+    text = f"{hello}\n\n{body}\n\n{link}\n\n{ignore}\n\nGOTRAJET"
+    e = html.escape
+    direction = "rtl" if lang == "ar" else "ltr"
+    page = (
+        f'<!doctype html><html lang="{lang}" dir="{direction}"><body style="margin:0;background:#f5f7fa;'
+        'font-family:Arial,Helvetica,sans-serif;color:#0b3052">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;'
+        'border-radius:16px;border:1px solid #e2e9ef">'
+        '<tr><td style="background:#0b3052;border-radius:16px 16px 0 0;padding:20px 28px;font-size:22px;font-weight:800;'
+        'color:#ffffff">GOTRA<span style="color:#ff8616">JET</span></td></tr>'
+        f'<tr><td style="padding:28px"><h1 style="margin:0 0 16px;font-size:20px">{e(subject)}</h1>'
+        f'<p style="margin:0 0 12px">{e(hello)}</p><p style="margin:0 0 24px;line-height:1.5">{e(body)}</p>'
+        f'<p style="margin:0 0 24px"><a href="{e(link)}" style="display:inline-block;background:#ff8616;color:#041e37;'
+        f'font-weight:700;text-decoration:none;padding:14px 22px;border-radius:10px">{e(button)}</a></p>'
+        f'<p style="margin:0 0 8px;font-size:13px;color:#5b6b7d;word-break:break-all" dir="ltr">{e(link)}</p>'
+        f'<p style="margin:16px 0 0;font-size:13px;color:#5b6b7d">{e(ignore)}</p></td></tr></table>'
+        '</td></tr></table></body></html>'
+    )
+    return subject, text, page
 
 
 class ResetIn(BaseModel):
@@ -159,17 +210,25 @@ def verify_phone(data: CodeIn, user: User = Depends(current_user), db: Session =
 def forgot_password(data: ForgotIn, request: Request, db: Session = Depends(get_db)):
     limiter.check("forgot:" + client_ip(request), 5, 3600)
     check_turnstile(data.captcha, request)
-    user = db.scalar(select(User).where(func.lower(User.email) == data.email.strip().lower()))
+    email = data.email.strip().lower()
+    limiter.check("forgot-email:" + email, 3, 3600)  # nobody can flood someone's inbox
+    user = db.scalar(select(User).where(func.lower(User.email) == email))
     out = {"ok": True}  # same answer whether or not the account exists
     if user:
         token = secrets.token_urlsafe(32)
-        db.add(PasswordReset(user_id=user.id, token_hash=hash_secret(token), expires_at=now() + timedelta(hours=1)))
+        db.add(PasswordReset(user_id=user.id, token_hash=hash_secret(token),
+                             expires_at=now() + timedelta(hours=RESET_HOURS)))
         db.commit()
         link = f"{settings.public_url}/#reset/{token}"
-        # Email sending is not configured yet: the link goes by SMS to the account's phone.
+        # The link goes to the account's e-mail (Gmail or any other); the SMS to its phone is a backup.
+        subject, text, page = reset_mail(data.lang, user.name, link)
+        messaging.send_email(user.email, subject, text, page)
         if user.phone:
             messaging.send_sms(user.phone, f"GOTRAJET : réinitialisez votre mot de passe : {link}", "gotrajet_reset", [link])
-        if settings.sms_provider == "console" and not settings.is_prod:
+        if (settings.email_provider == "console" and settings.sms_provider == "console"
+                and not settings.is_prod and not settings.on_vercel):
+            # local development only: nothing really leaves the server, so show the link to test it. Never online:
+            # anyone could otherwise reset someone else's password from the screen.
             out["devToken"] = token
     return out
 

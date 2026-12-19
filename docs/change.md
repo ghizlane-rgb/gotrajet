@@ -1,5 +1,20 @@
 # GOTRAJET — Changes
 
+## 19 December 2026 — Forgotten password: new password by e-mail (Gmail)
+
+Someone who forgot their password can now get back into their account through their e-mail (Gmail or any other address).
+
+- **Mot de passe oublié ?** (`#forgot`): the person types the e-mail of their account. GOTRAJET sends an e-mail with a button **"Choisir un nouveau mot de passe"**, in the language of the site (French, English or Arabic, right to left). The link opens `#reset/<token>`, is valid for **1 hour** and **works only once**. Choosing the new password signs the account out on every other device.
+- After sending, the screen says where the e-mail went, reminds the person to look in spam, and shows **"Ouvrir Gmail"** for a Gmail address.
+- An expired or already used link shows "Ce lien a expiré…" with **"Recevoir un nouveau lien"**.
+- The reset page now uses the full-screen sign-in layout, like the other sign-in pages.
+- The SMS to the account's phone is still sent as a backup.
+- **Security**: the answer is the same whether or not an account exists, so nobody can test which addresses are registered. At most 3 e-mails per address and 5 requests per connection each hour. Only a hash of the link is stored.
+- **Sending** (`backend/app/messaging.py`, `send_email`): `EMAIL_PROVIDER=console` prints the e-mail in the server log (development). `smtp` really sends it, through Gmail (`smtp.gmail.com`, port 587, an app password) or any SMTP provider. A failed e-mail is logged and never blocks the request. The setup steps for Vercel are in `docs/test-server.md` §1b; the settings are in `backend/.env.example`.
+- In local testing on a computer (no e-mail and no SMS really sent), the screen still shows the reset link so it can be tried. **Fixed:** the online test server (Vercel) also showed that link, so anyone could reset someone else's password by typing their address. Online it is never shown now: set up the Gmail sending (`docs/test-server.md` §1b) to receive the link.
+
+**Tests:** `backend/tests/test_password_email.py`, 4 tests: the link from the e-mail sets a new password once; the link is never shown on screen online; the e-mail is in the person's language; an unknown address gets the same answer and no e-mail; at most 3 e-mails per address; and the Gmail SMTP path (STARTTLS, login, text and HTML parts, failure logged). Backend 48/48, and `browser_checks.py` passes. The full journey was also run in a browser against the real server, in French on a phone and in Arabic on a computer: request, e-mail, new password, reused link refused, sign-in with the new password.
+
 ## 19 December 2026 — E-COM mockups: driver and commercial spaces, carriers, balance in the header
 
 This applies the new set of E-COM mockups and the notes on the phone screenshots.

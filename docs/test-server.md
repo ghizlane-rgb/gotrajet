@@ -17,6 +17,24 @@ npx vercel@latest login     # sign in (free Hobby account) in the browser
 npx vercel@latest link      # "Set up and link?" Yes → your account → "Link to existing project?" No → name: gotrajet-test
 ```
 
+### 1b. Password reset by e-mail (Gmail)
+
+"Mot de passe oublié ?" sends a reset link to the account's e-mail. Without these settings the e-mail is only printed in the Vercel logs.
+
+1. Use a Gmail account for GOTRAJET (for example `gotrajet.app@gmail.com`). Turn on **2-Step Verification** in that Google account.
+2. Open <https://myaccount.google.com/apppasswords>, create an app password named "GOTRAJET", and copy the 16 letters.
+3. Add the settings to Vercel (each command asks for the value):
+
+```bash
+npx vercel@latest env add SMTP_HOST production       # smtp.gmail.com
+npx vercel@latest env add SMTP_PORT production       # 587
+npx vercel@latest env add SMTP_USER production       # the Gmail address
+npx vercel@latest env add SMTP_PASSWORD production   # the 16-letter app password (mark it Sensitive)
+npx vercel@latest deploy --prod
+```
+
+`EMAIL_PROVIDER` switches to `smtp` by itself once `SMTP_HOST` is set. Test it: on the site, **Mot de passe oublié ?**, type the account's address, and open the e-mail. If nothing arrives, look in **Logs** for "E-mail … failed via SMTP". Gmail sends up to about 500 e-mails a day; for more, use Brevo, Mailjet or Amazon SES with the same four settings.
+
 ### 2. Add the database (Neon, inside Vercel)
 
 1. Open <https://vercel.com/dashboard> → project **gotrajet-test** → **Storage** → **Create Database** → **Neon** → Continue.

@@ -107,6 +107,14 @@ class Settings:
         self.twilio_from = os.getenv("TWILIO_FROM", "")
         self.wati_endpoint = os.getenv("WATI_API_ENDPOINT", "").rstrip("/")
         self.wati_token = os.getenv("WATI_API_TOKEN", "")
+        # E-mail (password reset links): console (printed in the server log) or smtp. With Gmail: SMTP_HOST=smtp.gmail.com,
+        # SMTP_PORT=587, SMTP_USER=the Gmail address, SMTP_PASSWORD=an app password (Google account → Security → App passwords).
+        self.smtp_host = os.getenv("SMTP_HOST", "")
+        self.smtp_port = int(os.getenv("SMTP_PORT") or "587")
+        self.smtp_user = os.getenv("SMTP_USER", "")
+        self.smtp_password = os.getenv("SMTP_PASSWORD", "")
+        self.email_from = os.getenv("EMAIL_FROM") or (f"GOTRAJET <{self.smtp_user}>" if self.smtp_user else "GOTRAJET <no-reply@gotrajet.ma>")
+        self.email_provider = os.getenv("EMAIL_PROVIDER") or ("smtp" if self.smtp_host else "console")
         # On Vercel only /tmp is writable (and it is wiped when a copy of the function stops).
         upload = Path(os.getenv("UPLOAD_DIR") or ("/tmp/gotrajet-uploads" if self.on_vercel else "backend/data/uploads"))
         self.upload_dir = upload if upload.is_absolute() else ROOT / upload

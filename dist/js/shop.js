@@ -1226,5 +1226,5 @@
     if (COURIER_PAGES.includes(page)) later(loadCourier());
     if (page === "suivi" && route.param) later(loadTrack(route.param));
   }, 3000);
-  window.GJShop = { SV, demo, ops, P, CITY_POINTS, legFees, kmBetween }; // handy in the console and in tests
+  window.GJShop = { SV, demo, ops, P, CITY_POINTS, legFees, kmBetween, courierData }; // courierData: read by ecom.js (driver missions); handy in the console and in tests
 })();

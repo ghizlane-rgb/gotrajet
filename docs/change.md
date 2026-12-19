@@ -1,5 +1,122 @@
 # GOTRAJET — Changes
 
+## 19 December 2026 — E-COM mockups: driver and commercial spaces, carriers, balance in the header
+
+This applies the new set of E-COM mockups and the notes on the phone screenshots.
+
+| Mockup / note | What was built |
+| --- | --- |
+| "Solde" in the top bar (phone screenshot) | The top bar shows the **balance** (`Solde 250 MAD`), linked to the wallet. On phones it replaces the "Back to website" globe. The language picker becomes `FR / EN / AR`, and the brand keeps only its mark below 440px. The space switch, balance, language and notifications now fit in one row at 360px and 390px; before, the language and bell were pushed off the screen. |
+| "Espace expéditeur" next to "Proposer un trajet" | On phones the two hero buttons of the sender and traveller spaces share one row, at equal width. |
+| E-COM hub: "Livreurs locaux / Commerciaux" | `#ecom` has a section **"Une place, deux solutions pour vos livraisons"** with two cards: **Espace Livreur Local & National** (→ driver space) and **Espace Commercial** (→ `#ecom-pro`). It also has the list **"Pourquoi choisir GOTRAJET E-COM ?"** (local and national coverage, verified travellers, QR tracking, held payment, codes, ratings). |
+| Home: "E-COM Local" + "Transport National" | The single E-COM card on `#home` and `#space-sender` is now **two cards**, E-COM Local and Transport national, each opening its publish form. |
+| Espace Commercial: "Mes demandes / Transporteurs", "Transporteurs disponibles", "Publier une demande (Pro)" | New page **`#ecom-pro`**, in the merchant space (menu link "Transporteurs"). **Mes demandes** lists the client's E-COM requests. **Transporteurs** lists the verified travellers whose trip in the next 14 days serves the chosen route (directly or along the way; one city = local). Each card shows rating and reviews, deliveries, departure, estimated time, vehicle, maximum weight, "Suivi QR", "Paiement bloqué" and the price **"À partir de"**. The list can be sorted by **Prix / Délai / Avis**. **Choisir** opens the pro form with the route filled in. **Contacter** opens the chat; with the backend, the chat opens only once the carrier has made an offer. |
+| "Type de marchandise: Colis / Marchandises / Palette / Documents / Autre" | Two new categories, **Marchandises** (×2.0) and **Palette** (×3.0), allowed up to **1,000 kg** (other categories stay at 100 kg). The category is now chosen with **icon tiles** instead of a list. Both coefficients are editable in the admin E-COM settings. The pro form (`#ecom-new/national/pro`, `#ecom-new/local/pro`) starts on Marchandises. |
+| "1 Détails – 2 Trajet – 3 Validation" | The publish form has a **3-step indicator**. Each step turns green when its part is filled in, and tapping a step scrolls to that section. |
+| Driver: "Mon portefeuille 520 MAD · Retirer", "Missions disponibles: Proche de moi / Nationales / Toutes" | The driver dashboard (`#space-courier`, once the driver space exists) shows a **wallet strip** with "Retirer". It also lists **E-COM missions**: Proche de moi (local requests in the driver's city), Nationales (from their city) and Toutes. Each mission shows the route, parcels, weight, distance, date, slot and "Jusqu'à {cap}", and opens the existing offer screen. |
+| "Mes gains" chart | `#earnings` has a **bar chart of net earnings** over 7 days, 30 days or 12 months, with the period total. Bars can be focused with the keyboard and show the date and amount. The history table below stays the table view. The colour was checked with the dataviz validator in light and dark mode. |
+| "Mon espace Voyageur": Mes trajets / Mes offres / Mes colis / Mon profil | Four quick tiles under the traveller hero. |
+| "Votre sécurité, notre priorité" | A trust card on `#profile` (verified profiles, held payment, support and disputes) with "En savoir plus". |
+| Desktop screenshot: "Publish" button off-centre in an empty list | Fixed for every empty state: the actions are centred under the text (`design.css` §22). |
+| Label "Poids estimé (kg) (kg)" | The unit is no longer repeated. |
+
+**API:** `GET /api/ecom/carriers?from=&to=&days=` (signed in, rate-limited) gives the carriers for the Espace Commercial. Categories `goods` and `pallet` are accepted in `/api/ecom/quote` and `/api/ecom/requests`. A load over 100 kg is refused (422) unless its category is one of these two. When the client books, these requests become a `large` parcel. New admin settings: `ECOM_CATEGORY_GOODS`, `ECOM_CATEGORY_PALLET`.
+
+**Files:** `dist/js/ecom.js` (hub spaces, `#ecom-pro`, carriers, missions, tiles, steps), `dist/js/app.js` (balance chip, hero row, earnings chart, traveller tiles, trust card), `dist/js/i18n.js`, `dist/js/shop.js` (exposes `courierData`), `dist/css/ecom.css`, `dist/css/features.css`, `dist/css/design.css` §20–22, `dist/css/site.css` (`--chart-bar`), `backend/app/routers/ecom.py`, `backend/app/config.py`, `backend/app/overrides.py`.
+
+**Tests:** backend 44/44 (2 new: commercial categories and weight limit, carriers per route). `tests/ecom_checks.py`, `shop_checks.py` 30/30, `smart_checks.py` 47/47 and `browser_checks.py` (366 screens, 24 flows, no overflow, no error) pass. In `browser_checks.py`, the space-switch step now waits for the menu to be redrawn, which removes an existing timing race. The mobile app builds and `tests/check_app.py` passes. The new screens were checked in FR light and AR dark at 390px and 1440px, with no overflow and no JavaScript error.
+
+**Not built from the pictures:** the Vercel "Install Integration" dialog (connecting a database to the `gotrajet-test` project) is a setting in the Vercel dashboard, not code. The bank-transfer receipt is a payment, not a screen to build. Photos of people and trucks in the mockups were not added: the site uses initials and icons.
+
+## 1 December 2026 — E-COM: tracking QR code that confirms the delivery
+
+When the client books a traveller (the parcel is validated), the app **generates a tracking QR code**. The QR holds the public tracking link `#track/<token>`; scanning it at the door **confirms the delivery**.
+
+- **Client** (`#ecom-request/<id>`): a "QR de suivi" panel with the QR, a button to open the tracking page and one to copy the link, and a warning not to stick the QR on the parcel. After delivery: "Livraison confirmée par scan du QR le …".
+- **Recipient**: receives the tracking link by SMS at pickup. The public page `#track/<token>` needs no account. It shows the status, the timeline, the traveller's first name and estimated time, and the **QR to show at the door**. It never shows an address, a phone number or the contents. The QR disappears once the parcel is delivered.
+- **Traveller** (`#ecom-job/<id>`, parcel collected): **Scanner le QR du destinataire** opens the camera. It reads the QR with the browser's `BarcodeDetector` (Chrome, Android) or with jsQR (Safari, Firefox), or from a photo of the QR. The 4-digit code still works as the fallback.
+- **Rules** (`POST /api/ecom/requests/{id}/deliver-qr`): only the chosen traveller, only after pickup, the same photo or signature proof as the code when required, and 5 wrong attempts at most, shared with the code. A QR confirms one delivery only. The token is never sent to the traveller by the API.
+- **API**: `GET /api/ecom/track/{token}` (public, rate-limited), `POST /api/ecom/requests/{id}/deliver-qr`, `tracking` on the client's request. New table `ecom_tracking`, created automatically. Requests booked before this change get their QR the next time the client opens them.
+- **Libraries** (vendored, loaded only when needed, `dist/js/vendor/README.md`): qrcode-generator 1.4.4 (MIT) and jsQR 1.4.0 (Apache-2.0).
+- **Android app**: camera permission added (optional feature) for live scanning.
+- `market.py`: delivery checks and completion are shared by the code and the QR (`check_deliverable`, `finish_delivery`).
+
+**Tests:** backend 42/42 (2 new: the full QR flow and its security, and the photo proof plus attempt limit). `tests/ecom_checks.py` covers the QR on the client page, the public tracking page and delivery by QR (a wrong QR refused first). `browser_checks.py` passes with the new page (360 screens), as do `smart_checks.py` 47/47 and `shop_checks.py` 30/30. Also run end to end in a browser against the real backend: client QR, public page without login, wrong then right scan, delivered.
+
+## 30 November 2026 — E-COM: gaps found in a second read of the cahier
+
+A second check of every section of the *cahier de proposition fonctionnelle* against the code found these gaps, now closed:
+
+| Spec section | Gap | What was built |
+| --- | --- | --- |
+| §9, §12 Payment and disputes | The traveller was paid the moment the delivery code was entered, so a damaged or non-conforming parcel reported afterwards could not be refunded. | **Complaint period:** after an E-COM delivery the money stays held for `ECOM_RELEASE_HOURS` (48 h by default; 0 = paid at once). The client sees "paid to the traveller on … unless you complain" and can open a dispute, which freezes the money until the team refunds or pays. Afterwards the traveller is paid and the transaction closes (new timeline step "Transaction clôturée"). Payment happens on the next request (wallet, bootstrap, E-COM screens, admin) via `services.settle_ecom_escrows`. The wallet shows held earnings as pending. New stage `refunded` when a complaint is upheld after delivery. Other parcels (not E-COM) are still paid at delivery. |
+| §12 Mutual ratings | Only the client could rate. | The traveller rates the client from the "Livraison réussie" screen; both ratings are returned as `rated`. |
+| §5, §8 Capacity | Matching ignored the trip's capacity. | A trip is compatible only if the parcel's weight is within the trip's limit and a parcel slot is free (`has_room`), in the feed, the notifications and when attaching an offer to a trip. Same rule in `ecom.js`. |
+| §6 Filters | Market filter only. | Feed filters: category, maximum weight, maximum longest side, a day the traveller is available (`/api/ecom/feed?category=&maxWeight=&maxSide=&day=`). |
+| §4 Reliability | Not shown when comparing offers. | Each traveller card shows **reliability** = deliveries ÷ (deliveries + cancellations by the traveller), from 3 finished jobs; offers can be sorted by it. |
+| §14 Moderation | Admin could not act on a request. | Travellers can **report** a request (`POST /api/ecom/requests/{id}/report`, kept as a support ticket). The admin E-COM tab has an "À traiter" list (reported, duplicate of the same client, late delivery) and a **Retirer** button for open requests (`POST /api/admin/ecom/requests/{id}/remove`, reason required, client and travellers notified, reports closed, logged in the audit). |
+| §14 Paramétrage | Values only in environment variables. | The admin E-COM tab edits the cap scale, category coefficients, both commissions, the proof threshold, the max detour and the complaint period (`GET/POST /api/admin/ecom/settings`). Saved values go in the new `app_settings` table, replace the environment value, are reloaded by every server copy within 30 s (`backend/app/overrides.py`), and each change is logged. The website reads them through `/api/ecom/config`. |
+| §14, §16 Reports | Missing indicators. | Added per market: late deliveries, refund rate, amount held in the complaint period, average rating of travellers, repeat clients; commission counts closed transactions only. Plus travellers registered/verified, trips published and active (Local / National, excluding the trips created for a single delivery), and activity per departure city. |
+
+Also fixed: a background refresh of the page could wipe a signature being drawn (or a proof photo chosen but not sent). The page no longer refreshes in that case.
+
+**Tests:** `backend/tests/test_ecom.py` now has 17 tests (complaint period then refund, both ratings, capacity, filters, reliability, report/duplicate/moderation, admin settings). Backend 40/40. `tests/ecom_checks.py` also checks reliability on offers, the feed filters, reporting a request, the pay date after delivery and the traveller rating the client; it passed 5 runs in a row. `browser_checks.py`, `smart_checks.py` 47/47 and `shop_checks.py` 30/30 pass. The admin E-COM tab was driven in a browser against the real backend (settings saved and reset).
+
+**Still open in the cahier** (not built): verification of clients and recipients by risk level and limited retention of proof photos (§12); trip delays and incidents beyond late deliveries (§14); matching by proximity inside a city and by detour, and a map in tracking (§6, §7, §10 — Phase 3 of the roadmap, and maps would need a geocoding service). The §17 values remain placeholders to validate.
+
+## 25 November 2026 — E-COM: requests, price cap and travellers' offers
+
+This applies the *GOTRAJET E-COM — cahier de proposition fonctionnelle*. Until now a sender booked a traveller's trip at the traveller's price. E-COM adds the reverse marketplace from the spec: **the client publishes a request, GOTRAJET sets a maximum price, travellers bid at or under it, and the client chooses.**
+
+| Spec section | What was built |
+| --- | --- |
+| §1, §18 Two markets | **E-COM Local** (same city) and **Transport national** (two cities) are separate cards on `#ecom`, a switch on the form, a chip on every request, a filter in the traveller feed and separate columns in the admin indicators. Local requires one city; national requires two cities linked by road. |
+| §4 Client journey | `#ecom-new/{market}` collects category (documents, small, medium, large, fragile), contents (checked against the prohibited-items list), weight, dimensions, quantity, declared value and **up to 3 parcel photos**, which travellers see before offering. It also takes pickup and delivery **neighbourhood + exact address**, access instructions, date, flexibility (0–3 days), time slot, urgency and the recipient. Then come offers, choice, payment, follow-up and rating. |
+| §5 Traveller journey | `#ecom-feed` lists open requests that fit one of the traveller's upcoming trips, within the flexibility window. National: direct or **along the way**. Local: the traveller leaves from or arrives in that city that day. On `#ecom-job/{id}` the traveller sets price, pickup time, estimated delivery time, vehicle, accepted detour (max 30 km), an optional link to their published trip and a message. A live line shows "you receive X after the 10 % commission". |
+| §6 Local specifics | **GOTRAJET computes the distance** between the pickup and delivery neighbourhoods from a built-in table of 61 neighbourhoods in the 8 cities (approximate centres, street factor 1.3, e.g. Maârif → Aïn Diab ≈ 5.8 km). The neighbourhood fields suggest them, and no address is sent to any outside service. If a neighbourhood isn't in the table, the client's own estimate is used (default 8 km). Time slots and access instructions are included. Before the choice, travellers see only the neighbourhood; the exact address goes to the chosen traveller. |
+| §8 Price cap | GOTRAJET computes the cap from distance (local km or road km), billable weight (real or volumetric L×W×H/5000), category, quantity and urgency, rounded up to 5 MAD. The form shows it live with its breakdown. **An offer above the cap is refused** by the server and flagged in the form, and the cap is checked again when the client accepts. Examples: Casablanca → Marrakech, 3 kg → 115 MAD; local, 12 km → 70 MAD. The scale is illustrative and labelled as such; every value is an `ECOM_*` setting. |
+| §9 Commission | The price the client accepts is held in escrow. On delivery the traveller receives it minus the commission, e.g. 90 → 9 → 81 MAD; the split is shown before payment. Local and National have **their own rates**: Local uses `COMMISSION_RATE` (10 %) unless `ECOM_COMMISSION_LOCAL` is set; **Transport national (between cities) is 5 %** (`ECOM_COMMISSION_NATIONAL`, decided 26 November 2026), e.g. 90 → 4.50 → 85.50 MAD. |
+| §10 Screens | Accueil E-COM, Publier une demande, Offres des voyageurs, Détail d'une offre (modal), Suivi du colis, Mes colis, Demandes compatibles, Détail d'une demande, Mes gains (the existing `#earnings`) and Administration (new tab). |
+| §11 Statuses | Demande publiée → Offres reçues → Voyageur sélectionné / collecte planifiée → Colis récupéré → En cours de transport → Arrivé / en livraison → Livré → Transaction clôturée. A request can also be Annulée, Expirée or in Litige. Each step notifies the other party (by SMS for the important ones) and is timestamped in the timeline. |
+| §12 Trust | Only verified travellers can make offers. The sender gives the traveller a **single-use pickup code**; the generic pickup route refuses E-COM parcels without it. The recipient gets the **delivery code** by SMS. **Photo or signature proof:** the traveller can add a pickup photo. For fragile parcels or parcels declared at 1,000 MAD or more, the code is accepted only after a handoff photo **or the recipient's signature**, drawn with a finger on the traveller's screen and saved as an image (`ECOM_PHOTO_PROOF_MIN_VALUE_MAD`). Photos are shown only to the sender, the chosen traveller and the team; parcel photos are visible to signed-in users only while the request is open. Payment is held until delivery. Ratings go both ways, and disputes use the existing parcel dispute flow. |
+| §14, §16 Back office | The admin tab **E-COM**, split Local / National, shows requests, open requests, % with at least one offer, offers → bookings, average delay to first offer, offers per request, deliveries, delivery rate, cancel/expiry rate, volume and commission. It also lists the cap settings and the latest requests. |
+
+**How it plugs in:** when the client accepts an offer, the request becomes a normal parcel. It goes on the traveller's published trip, or on a trip created for this delivery that is full, so it never appears in public search. Escrow, delivery code, disputes, reviews, earnings and the monthly traveller subscription therefore work as before. When a request's last acceptable day passes, it expires along with its offers.
+
+**API** (`backend/app/routers/ecom.py`):
+- `GET /api/ecom/config`, `POST /api/ecom/quote`
+- `POST /api/ecom/requests`, `GET /api/me/ecom/requests`, `GET /api/ecom/requests/{id}` (sender or traveller view), `POST /api/ecom/requests/{id}/cancel`
+- `POST /api/ecom/offers/{id}/accept`, `GET /api/ecom/feed?scope=compatible|all&market=local|national`, `GET /api/me/ecom/offers`
+- `POST /api/ecom/requests/{id}/offers`, `POST /api/ecom/offers/{id}/withdraw`
+- `POST /api/ecom/requests/{id}/pickup`, `POST /api/ecom/requests/{id}/arrived`
+- `POST /api/ecom/requests/{id}/photos` (kind `parcel`, `pickup`, `delivery` or `signature`; JPEG, PNG or WebP, 5 MB, 3 per kind), `GET /api/ecom/photos/{id}`
+- `GET /api/admin/ecom`
+
+New tables `ecom_requests`, `ecom_offers` and `ecom_photos` are created automatically.
+
+**Files:**
+- New: `dist/js/ecom.js`, `dist/css/ecom.css`, `backend/app/routers/ecom.py`, `backend/app/ecom_districts.json` (neighbourhoods, also embedded in `ecom.js`).
+- Changed: the models, settings and router registration; `market.py` (pickup moved into `do_pickup`); the admin panel (new tab).
+- `design.css` §14: the sender and traveller menus now have 7 links, so on short desktop windows the sidebar scrolls and the eco card is hidden.
+- E-COM entry cards on `#home`, `#space-sender` and `#space-traveler`, and an **E-COM** link in both menus.
+- The cap formula exists in both `ecom.js` and `ecom.py`, so keep them identical.
+
+**Tests:**
+- New: `backend/tests/test_ecom.py`, with 11 tests: cap formula, market rules, the full national flow with an along-the-way match, the local flow with a dedicated trip, cancel/withdraw, validation, the neighbourhood distance, the neighbourhood table being identical on the website, photos and photo proof, the signature as proof, and commission per market.
+- New: `tests/ecom_checks.py`, on the static demo in FR desktop, AR dark mobile and FR mobile, including the computed distance, a parcel photo, and a fragile delivery refused until a handoff photo (desktop) or the recipient's signature (mobile) is added.
+- All pass: backend suite 34/34, `browser_checks.py` (354 screens + 24 flows), `shop_checks.py` 30/30, `smart_checks.py` 47/47, and the mobile app (`npm run build`, then `tests/check_app.py`).
+- The full journey (sender, traveller, admin) was also run in a browser against the real backend.
+
+**To decide with GOTRAJET (spec §17).** Each of these is a setting or a business decision; the platform supports any choice:
+- The cap scale (the values above are placeholders).
+- The Local commission rate (National is set at 5 %).
+- The payment provider (card payment is sandbox only).
+- The proof of delivery for each type of parcel (today: the code always, plus a photo or signature above a value or for fragile parcels).
+- Insurance and liability.
+- The pilot zone.
+
+Distances come from approximate neighbourhood centres. Exact door-to-door distance would need a maps API, which would receive the addresses.
+
 ## 23 November 2026 — Local e-commerce delivery (merchants, drivers, clients)
 
 A third business next to parcels and carpooling: shops deliver to their clients with nearby verified drivers. Two new spaces appear in the space switch: **Commerçant** and **Livreur**. The client follows the order from a link and needs no account.

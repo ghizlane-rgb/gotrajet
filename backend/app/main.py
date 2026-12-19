@@ -14,10 +14,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
+from . import overrides
 from .config import settings
 from .db import Base, SessionLocal, engine
-from .routers import account, admin, auth, market, shop, wallet
+from .routers import account, admin, auth, ecom, market, shop, wallet
 from .seed import ensure_admin, seed_test_data
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -29,6 +31,7 @@ def _prepare_database() -> None:
     # Creates missing tables. For schema changes after launch, add Alembic migrations.
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
+        overrides.apply(db)
         ensure_admin(db)
         if os.getenv("SEED_TEST_DATA", "true" if not settings.is_prod else "false") == "true":
             seed_test_data(db)
@@ -58,7 +61,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-for r in (auth.router, market.router, shop.router, wallet.router, account.router, admin.router):
+for r in (auth.router, market.router, ecom.router, shop.router, wallet.router, account.router, admin.router):
     app.include_router(r)
 
 
@@ -117,6 +120,12 @@ async def protect(request: Request, call_next):
                 return JSONResponse({"detail": "bad_origin"}, status_code=403)
         elif origin == "null":
             return JSONResponse({"detail": "bad_origin"}, status_code=403)
+    # 3. Values the team changed in the admin panel (E-COM scale, commissions…), reloaded every 30 s at most.
+    if path.startswith("/api/"):
+        try:
+            await run_in_threadpool(overrides.refresh)
+        except Exception:  # the environment values stay in use; never block a request for this
+            log.warning("Could not reload the admin settings", exc_info=True)
     response = await call_next(request)
     h = response.headers
     h.setdefault("X-Content-Type-Options", "nosniff")

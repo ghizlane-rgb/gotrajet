@@ -1,0 +1,10 @@
+{
+  "Casablanca": {"Maârif": [33.585, -7.633], "Gauthier": [33.593, -7.625], "Centre-ville": [33.595, -7.618], "Anfa": [33.588, -7.65], "Aïn Diab": [33.593, -7.68], "Bourgogne": [33.597, -7.64], "Derb Sultan": [33.575, -7.604], "Hay Mohammadi": [33.592, -7.556], "Aïn Sebaâ": [33.606, -7.532], "Sidi Bernoussi": [33.61, -7.5], "Sidi Maârouf": [33.535, -7.645], "Hay Hassani": [33.562, -7.675], "Oulfa": [33.556, -7.69], "Californie": [33.54, -7.61]},
+  "Rabat": {"Agdal": [33.999, -6.851], "Hay Riad": [33.96, -6.87], "Hassan": [34.02, -6.83], "Océan": [34.02, -6.845], "Souissi": [33.975, -6.83], "Yacoub El Mansour": [34.0, -6.885], "Médina": [34.025, -6.835], "Akkari": [34.01, -6.865]},
+  "Marrakech": {"Médina": [31.63, -7.99], "Guéliz": [31.635, -8.01], "Hivernage": [31.623, -8.015], "Palmeraie": [31.67, -7.97], "Massira": [31.61, -8.06], "Daoudiate": [31.655, -8.005], "Sidi Ghanem": [31.665, -8.03], "M'hamid": [31.59, -8.04]},
+  "Fès": {"Fès el-Bali": [34.064, -4.975], "Ville nouvelle": [34.033, -5.0], "Atlas": [34.025, -4.99], "Narjiss": [34.01, -4.975], "Zouagha": [34.03, -5.03], "Route d'Imouzzer": [34.005, -4.995], "Saïss": [34.0, -5.0]},
+  "Tanger": {"Centre-ville": [35.78, -5.81], "Malabata": [35.775, -5.78], "Médina": [35.788, -5.813], "Marshan": [35.788, -5.825], "Iberia": [35.775, -5.82], "Mesnana": [35.745, -5.855], "Boukhalef": [35.73, -5.89]},
+  "Agadir": {"Centre": [30.42, -9.595], "Talborjt": [30.425, -9.598], "Founty": [30.4, -9.59], "Dakhla": [30.41, -9.56], "Hay Mohammadi": [30.41, -9.54], "Tilila": [30.4, -9.53], "Anza": [30.445, -9.645]},
+  "Meknès": {"Ville nouvelle": [33.895, -5.55], "Médina": [33.895, -5.565], "Marjane": [33.87, -5.53], "Bassatine": [33.885, -5.52], "Wislane": [33.86, -5.58]},
+  "Oujda": {"Centre": [34.685, -1.91], "Médina": [34.683, -1.905], "Lazaret": [34.695, -1.895], "Sidi Maafa": [34.665, -1.92], "Al Qods": [34.67, -1.89]}
+}

@@ -12,7 +12,9 @@ from ..models import (
     Message, Notification, Parcel, SupportTicket, Trip, User, VerificationDoc, now,
 )
 from ..security import current_user, limiter
-from ..services import DOC_KINDS, iso, normalize_phone, user_out, verification_state, is_verified_traveler
+from ..services import (
+    DOC_KINDS, iso, is_verified_traveler, normalize_phone, settle_ecom_escrows, user_out, verification_state,
+)
 from . import market, shop, wallet
 
 router = APIRouter(prefix="/api", tags=["account"])
@@ -201,6 +203,7 @@ def _tickets(db: Session, user: User) -> list[dict]:
 @router.get("/me/bootstrap")
 def bootstrap(user: User = Depends(current_user), db: Session = Depends(get_db)):
     shop.settle_payouts(db, user.id)  # cash collected for the merchant, due 24 h after delivery
+    settle_ecom_escrows(db)  # E-COM travellers, paid once the client's complaint period is over
     db.commit()
     return {
         "user": user_out(db, user),

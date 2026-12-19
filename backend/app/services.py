@@ -1,11 +1,11 @@
 """Business rules shared by the routes: wallet ledger, escrow, notifications, output formats."""
 import re
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from . import messaging
 from .config import settings
@@ -105,8 +105,25 @@ def transport_cents(p: Parcel) -> int:
     return p.price_cents - (settings.insurance_fee_cents * p.quantity if p.insurance else 0)
 
 
+def ecom_commission(market: str) -> float:
+    """E-COM commission for a market (settings may set Local and National apart); else the common rate."""
+    rate = settings.ecom_commission_local if market == "local" else settings.ecom_commission_national
+    return settings.commission_rate if rate is None else rate
+
+
+def commission_rate_for(p: Parcel) -> float:
+    """The commission that applies to this parcel: its E-COM market's rate, or the common rate."""
+    db = object_session(p)
+    if db is not None and p.id:
+        from .models import EcomRequest
+        market = db.scalar(select(EcomRequest.market).where(EcomRequest.parcel_id == p.id))
+        if market:
+            return ecom_commission(market)
+    return settings.commission_rate
+
+
 def net_for_traveler(p: Parcel) -> int:
-    return int(round(transport_cents(p) * (1 - settings.commission_rate)))
+    return int(round(transport_cents(p) * (1 - commission_rate_for(p))))
 
 
 def release_escrow(db: Session, p: Parcel, ref: str = "") -> None:
@@ -116,6 +133,34 @@ def release_escrow(db: Session, p: Parcel, ref: str = "") -> None:
     ledger(db, p.trip.traveler_id, "earning", net, p.id, ref or f"{p.trip.from_city} → {p.trip.to_city}")
     ledger(db, None, "commission", p.price_cents - net, p.id, "commission + assurance")
     p.escrow = "released"
+
+
+def ecom_release_at(p: Parcel) -> datetime | None:
+    """E-COM: when the traveller of this delivered parcel gets paid, if the client reports no problem first."""
+    return p.delivered_at + timedelta(hours=settings.ecom_release_hours) if p.delivered_at else None
+
+
+def settle_ecom_escrows(db: Session) -> None:
+    """E-COM (spec §9): the traveller is paid ECOM_RELEASE_HOURS after delivery. Until then the client can open a
+    dispute, which freezes the money until the team decides (refund or payment)."""
+    from .models import EcomRequest
+    limit = now() - timedelta(hours=settings.ecom_release_hours)
+    due = db.execute(select(Parcel, EcomRequest.id).join(EcomRequest, EcomRequest.parcel_id == Parcel.id).where(
+        Parcel.status == "delivered", Parcel.escrow == "held", Parcel.delivered_at <= limit)).all()
+    for p, rid in due:
+        release_escrow(db, p)
+        notify(db, p.trip.traveler, "ecomPaid", f"{mad(net_for_traveler(p)):g} MAD · #{rid}", f"ecom-job/{rid}")
+        notify(db, p.sender, "ecomClosed", f"#{rid}", f"ecom-request/{rid}")
+
+
+def reliability_of(db: Session, traveler_id: str) -> float | None:
+    """Share of the parcels a traveller accepted that they delivered (cancellations by the traveller count against
+    them). None below 3 finished jobs, too few to mean anything."""
+    from .models import TravelerCancellation
+    done = delivered_count(db, traveler_id)
+    dropped = db.scalar(select(func.count(TravelerCancellation.id)).where(
+        TravelerCancellation.traveler_id == traveler_id)) or 0
+    return round(done / (done + dropped), 3) if done + dropped >= 3 else None
 
 
 # ---------- Traveller subscription and cancellations ----------

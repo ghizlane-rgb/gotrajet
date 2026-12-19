@@ -171,6 +171,7 @@ with sync_playwright() as pw:
     page.locator('.sidebar [data-action=switch-space][data-value=traveler]').click()
     page.wait_for_url('**/#space-traveler')
     assert page.evaluate('state.space') == 'traveler'
+    page.wait_for_selector('#nav [data-nav=requests]')  # the menu is redrawn on hashchange, just after the URL
     assert page.locator('#nav [data-nav=requests]').count() == 1
     assert page.locator('#nav [data-nav=parcels]').count() == 0
     go('trip/MT1')

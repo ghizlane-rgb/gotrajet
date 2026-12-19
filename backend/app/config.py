@@ -68,7 +68,30 @@ class Settings:
         self.shop_warehouse_fee_cents = int(float(os.getenv("SHOP_WAREHOUSE_FEE_MAD", "20")) * 100)
         self.shop_intercity_cents_per_km = int(float(os.getenv("SHOP_INTERCITY_MAD_PER_KM", "0.30")) * 100)
         self.shop_payout_hours = int(os.getenv("SHOP_PAYOUT_HOURS", "24"))
-        self.cash_ttl_hours = int(os.getenv("CASH_TOPUP_TTL_HOURS", "48"))
+        # E-COM price cap (plafond): GOTRAJET's maximum for a request; travellers bid at or below it.
+        # Illustrative scale, to be validated by GOTRAJET. Keep in sync with ECOM_SCALE in dist/js/ecom.js.
+        self.ecom_local_base_cents = int(float(os.getenv("ECOM_LOCAL_BASE_MAD", "30")) * 100)
+        self.ecom_local_cents_per_km = int(float(os.getenv("ECOM_LOCAL_MAD_PER_KM", "3")) * 100)
+        self.ecom_national_base_cents = int(float(os.getenv("ECOM_NATIONAL_BASE_MAD", "40")) * 100)
+        self.ecom_national_cents_per_km = int(float(os.getenv("ECOM_NATIONAL_MAD_PER_KM", "0.30")) * 100)
+        self.ecom_free_kg = float(os.getenv("ECOM_FREE_KG", "5"))
+        self.ecom_cents_per_extra_kg = int(float(os.getenv("ECOM_MAD_PER_EXTRA_KG", "2")) * 100)
+        self.ecom_urgent_rate = float(os.getenv("ECOM_URGENT_RATE", "0.20"))
+        self.ecom_max_detour_km = float(os.getenv("ECOM_MAX_DETOUR_KM", "30"))
+        # Commission per market (spec §17: one rate or one per market). Unset = COMMISSION_RATE.
+        self.ecom_commission_local = float(os.environ["ECOM_COMMISSION_LOCAL"]) if os.getenv("ECOM_COMMISSION_LOCAL") else None
+        # Transport national (between cities): 5 % by default, decided by GOTRAJET on 26 November 2026.
+        self.ecom_commission_national = float(os.getenv("ECOM_COMMISSION_NATIONAL") or "0.05")
+        # Proof of delivery (spec §11, §17): the delivery code always; a photo too for fragile parcels and
+        # parcels declared at or above this value (0 = photo always required, negative = never).
+        self.ecom_photo_proof_min_value_cents = int(float(os.getenv("ECOM_PHOTO_PROOF_MIN_VALUE_MAD", "1000")) * 100)
+        # Spec §9: after delivery, the client has this long to report a problem before the traveller is paid
+        # (a dispute freezes the money until the team decides). 0 = paid at once.
+        self.ecom_release_hours = float(os.getenv("ECOM_RELEASE_HOURS", "48"))
+        # Price-cap coefficient per parcel category (§8). Editable from the admin panel like the values above.
+        self.ecom_categories = {"documents": 0.8, "small": 1.0, "medium": 1.3, "large": 1.7, "fragile": 1.4,
+                                "goods": 2.0, "pallet": 3.0}  # goods and pallet: commercial (B2B) requests
+        self.cash_ttl_hours =int(os.getenv("CASH_TOPUP_TTL_HOURS", "48"))
         self.require_verified_traveler = _bool("REQUIRE_VERIFIED_TRAVELER", True)
         self.payment_mode = os.getenv("PAYMENT_MODE", "sandbox")
         if self.is_prod and self.payment_mode == "sandbox":

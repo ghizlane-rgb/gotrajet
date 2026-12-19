@@ -13,6 +13,7 @@
   --green-soft: #eaf7f1;
   --surface: #ffffff;
   --surface-alt: #f5f7fa;
+  --chart-bar: #1762a1; /* one-series charts; validated ≥ 3:1 on --surface (dataviz check) */
   --radius: 16px;
   --radius-lg: 24px;
   --shadow-sm: 0 1px 2px rgba(11, 48, 82, 0.06), 0 2px 8px rgba(11, 48, 82, 0.04);
@@ -29,6 +30,7 @@ body.dark {
   --orange-text: var(--orange);
   --surface: #172a3c;
   --surface-alt: #101e2c;
+  --chart-bar: #5aa3e0;
   --orange-soft: #3a2a1a;
   --blue-soft: #1d3850;
   --green-soft: #1c3c38;

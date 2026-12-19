@@ -2357,3 +2357,192 @@ body.dark .impact-scene {
     padding-right: 44px;
   }
 }
+
+/* Earnings over time (#earnings): one series of bars, rounded data ends on a shared baseline, 2px gaps.
+   Bars are focusable; the tooltip shows on hover and keyboard focus. */
+.earn-chart .section-heading {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.earn-total {
+  display: grid;
+  margin: 4px 0 14px;
+}
+.earn-total strong {
+  font-family: Manrope, sans-serif;
+  font-size: 32px;
+  color: var(--navy);
+}
+.earn-total small {
+  color: var(--muted);
+}
+.earn-plot {
+  position: relative;
+  padding-top: 20px;
+}
+.earn-max {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.earn-plot::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  inset-inline: 0;
+  border-top: 1px dashed var(--line);
+}
+.earn-bars {
+  list-style: none;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 180px;
+  margin: 0;
+  padding: 0 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+.earn-bar {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  outline-offset: 2px;
+}
+.earn-col {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.earn-fill {
+  width: min(100%, 36px);
+  border-radius: 4px 4px 0 0;
+  background: var(--chart-bar);
+  transition: opacity 0.15s;
+}
+.earn-bar small {
+  position: absolute;
+  bottom: -22px;
+  inset-inline: -6px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.earn-bars:hover .earn-fill {
+  opacity: 0.55;
+}
+.earn-bars .earn-bar:hover .earn-fill,
+.earn-bar:focus-visible .earn-fill {
+  opacity: 1;
+}
+.earn-tip {
+  position: absolute;
+  bottom: calc(100% - 16px);
+  inset-inline-start: 50%;
+  z-index: 2;
+  display: none;
+  min-width: 120px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--muted);
+  font-size: 12px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+[dir="rtl"] .earn-tip {
+  transform: translateX(50%);
+}
+.earn-tip b {
+  display: block;
+  color: var(--navy);
+  font-size: 14px;
+}
+.earn-bar:hover .earn-tip,
+.earn-bar:focus-visible .earn-tip {
+  display: block;
+}
+.earn-bar:first-child .earn-tip {
+  inset-inline-start: 0;
+  transform: none;
+}
+.earn-bar:last-child .earn-tip {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  transform: none;
+}
+.earn-empty {
+  margin: 0;
+}
+
+/* Traveller space quick tiles: just under the hero, tighter than on the home page. */
+.quick-actions.traveler-tiles {
+  margin: 0 0 22px;
+}
+
+/* Profile: "Votre sécurité, notre priorité" */
+.trust-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--green-soft);
+}
+.trust-card-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+}
+.trust-card-icon .ico {
+  width: 28px;
+  height: 28px;
+}
+.trust-card h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.trust-card ul {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+.trust-card li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--navy);
+  font-size: 13px;
+}
+.trust-card li .ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--green-text);
+}
+@media (max-width: 640px) {
+  .trust-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .trust-card > .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

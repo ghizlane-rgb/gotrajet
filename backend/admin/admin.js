@@ -127,6 +127,45 @@ const VIEWS = {
       k(s.pendingCash, "Recharges espèces en attente"), k(s.openTickets, "Tickets support ouverts"),
     ].join("")}</div>`;
   },
+  async ecom() {
+    // E-COM back office (cahier §14) and steering indicators (§16), split Local / National.
+    const [d, { settings }] = await Promise.all([api("/api/admin/ecom"), api("/api/admin/ecom/settings")]);
+    const pc = (r) => `${Math.round((r || 0) * 1000) / 10} %`;
+    const ROWS = [
+      ["Demandes publiées", (s) => s.requests], ["Demandes ouvertes", (s) => s.open],
+      ["Avec au moins une offre", (s) => pc(s.withOfferRate)], ["Offres → réservations", (s) => pc(s.conversionRate)],
+      ["Délai moyen avant 1re offre", (s) => (s.avgHoursToFirstOffer == null ? "—" : `${s.avgHoursToFirstOffer} h`)],
+      ["Offres par demande", (s) => s.avgOffersPerRequest], ["Livraisons réussies", (s) => s.delivered],
+      ["Taux de livraison", (s) => pc(s.deliveryRate)], ["Livraisons en retard", (s) => s.late],
+      ["Annulées / expirées / retirées", (s) => pc(s.cancelRate)], ["Remboursements après réservation", (s) => pc(s.refundRate)],
+      ["Volume livré", (s) => mad(s.volume)], ["Bloqué pendant le délai de réclamation", (s) => mad(s.heldAfterDelivery)],
+      ["Commission GOTRAJET (transactions clôturées)", (s) => mad(s.commission)],
+      ["Note moyenne des voyageurs", (s) => (s.avgRating == null ? "—" : `${s.avgRating} ★ (${s.ratings})`)],
+      ["Clients revenus (2 demandes ou plus)", (s) => pc(s.reuseRate)],
+    ];
+    const k = d.kpis;
+    const STAGES = { published: "Publiée", offersReceived: "Offres reçues", pickupPlanned: "Collecte planifiée", inTransit: "En transport",
+      arriving: "En livraison", delivered: "Livrée · délai de réclamation", closed: "Clôturée", cancelled: "Annulée", expired: "Expirée",
+      dispute: "Litige", refunded: "Remboursée", removed: "Retirée (modération)" };
+    const flags = (r) => [r.openReports ? `<span class="badge rejected">${r.openReports} signalement(s)</span>` : r.reports ? `<small>${r.reports} signalement(s) traité(s)</small>` : "",
+      r.duplicate ? `<span class="badge pending">Doublon</span>` : "", r.late ? `<span class="badge frozen">En retard</span>` : ""].join(" ");
+    const row = (r) => `<tr><td>${when(r.createdAt)}</td><td><b>${esc(r.id)}</b><small>${esc(r.content)}</small></td><td>${r.market === "local" ? "Local" : "National"}</td><td>${esc(r.from)} → ${esc(r.to)}<small>${esc(r.date)}</small></td><td>${esc(r.sender.name)}</td><td>${mad(r.cap)}</td><td>${r.offers}</td><td>${esc(STAGES[r.stage] || r.stage)}${r.parcelId ? `<small>Colis #${esc(r.parcelId)}</small>` : ""}</td><td>${flags(r) || "—"}</td><td class="actions">${r.status === "open" ? act("Retirer", "ecom-remove", r.id, "danger") : ""}</td></tr>`;
+    const HEAD = ["Date", "Demande", "Marché", "Trajet", "Expéditeur", "Plafond", "Offres", "Étape", "Alertes", "Actions"];
+    const todo = d.requests.filter((r) => r.openReports || r.duplicate || r.late);
+    const field = (s) => `<tr><td>${esc(s.label)}<small><code>${esc(s.key)}</code></small></td><td><input name="${esc(s.key)}" type="number" step="any" min="${s.min}" max="${s.max}" value="${esc(s.value ?? "")}" aria-label="${esc(s.label)}"></td><td>${esc(s.default ?? "—")}</td><td>${s.saved ? `Modifié ${when(s.updatedAt)} ${act("Rétablir", "setting-reset", s.key, "ghost")}` : "<small>Valeur par défaut</small>"}</td></tr>`;
+    return `<h2>E-COM · indicateurs</h2>` +
+      table(["Indicateur", "Total", "Local", "National"], ROWS.map(([l, f]) =>
+        `<tr><td>${l}</td><td><b>${esc(f(k.all))}</b></td><td>${esc(f(k.local))}</td><td>${esc(f(k.national))}</td></tr>`)) +
+      `<p class="muted">Voyageurs : ${d.travelers.registered} inscrits (trajet ou offre), dont ${d.travelers.verified} vérifiés. Trajets publiés : ${d.trips.published.local} en ville · ${d.trips.published.national} entre villes (actifs : ${d.trips.active.local} · ${d.trips.active.national}).</p>` +
+      `<h2>Activité par ville de départ</h2>` +
+      table(["Ville", "Demandes", "Local", "National", "Livrées", "Volume livré"], d.cities.map((c) =>
+        `<tr><td>${esc(c.city)}</td><td>${c.requests}</td><td>${c.local}</td><td>${c.national}</td><td>${c.delivered}</td><td>${mad(c.volume)}</td></tr>`), "Aucune demande.") +
+      `<h2>À traiter</h2><p class="muted">Demandes signalées par des voyageurs, doublons d’un même client et livraisons en retard. « Retirer » ferme une demande encore ouverte (rien n’a été payé) et prévient le client et les voyageurs ; une demande réservée passe par les litiges.</p>` +
+      table(HEAD, todo.map(row), "Rien à traiter.") +
+      `<h2>Paramètres E-COM</h2><p class="muted">Barème du plafond, commissions, preuve de livraison et délai de réclamation. Une valeur modifiée ici remplace la variable d’environnement ; les montants restent illustratifs tant que GOTRAJET ne les a pas validés. Chaque changement est inscrit au journal.</p>` +
+      `<form id="ecom-settings">${table(["Paramètre", "Valeur", "Défaut", "État"], settings.map(field))}<button>Enregistrer les modifications</button></form>` +
+      `<h2>Dernières demandes</h2>` + table(HEAD, d.requests.map(row), "Aucune demande E-COM.");
+  },
   async docs() {
     const { docs } = await api("/api/admin/docs?status=" + (VIEWS.docFilter || "pending"));
     return `<h2>Vérification d’identité</h2><div class="toolbar"><select id="doc-filter">${["pending", "approved", "rejected", "all"].map((s) => `<option value="${s}" ${s === (VIEWS.docFilter || "pending") ? "selected" : ""}>${LABELS[s] || "Tous"}</option>`).join("")}</select><span class="muted">Comparez la pièce d’identité et le selfie avant d’approuver. Un voyageur peut publier quand son téléphone, sa pièce d’identité et son selfie sont validés.</span></div>` +
@@ -212,6 +251,8 @@ const ACTIONS = {
   "user-suspend": (b) => withNote("Motif de la suspension :", (note) => post(`/api/admin/users/${b.dataset.id}/suspend`, { note }, "Compte suspendu")),
   "user-activate": (b) => post(`/api/admin/users/${b.dataset.id}/activate`, {}, "Compte réactivé"),
   "ticket-close": (b) => post(`/api/admin/tickets/${b.dataset.id}/close`, {}, "Ticket fermé"),
+  "ecom-remove": (b) => withNote("Motif du retrait (envoyé au client) :", (note) => post(`/api/admin/ecom/requests/${b.dataset.id}/remove`, { note }, "Demande retirée")),
+  "setting-reset": (b) => post("/api/admin/ecom/settings", { values: { [b.dataset.id]: null } }, "Valeur par défaut rétablie"),
 };
 function withNote(question, fn) {
   const note = window.prompt(question, "");
@@ -239,6 +280,16 @@ document.addEventListener("change", (e) => {
   if (e.target.id === "parcel-filter") { VIEWS.parcelFilter = e.target.value; show("parcels"); }
 });
 document.addEventListener("submit", async (e) => {
+  if (e.target.id === "ecom-settings") {
+    // only the values the admin changed are sent
+    e.preventDefault();
+    const values = {};
+    e.target.querySelectorAll("input[name]").forEach((i) => {
+      if (i.value !== "" && i.value !== i.defaultValue) values[i.name] = Number(i.value);
+    });
+    if (!Object.keys(values).length) return toast("Aucune modification.");
+    return post("/api/admin/ecom/settings", { values }, "Paramètres enregistrés");
+  }
   if (e.target.id === "user-search") {
     e.preventDefault();
     VIEWS.userQuery = new FormData(e.target).get("q");

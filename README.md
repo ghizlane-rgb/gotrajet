@@ -102,6 +102,16 @@ One account, two spaces, with a switch **Expéditeur ⇄ Voyageur** in the side 
 
 Bookings wait for the traveller's acceptance. Details: [docs/change.md](docs/change.md#14-two-spaces-espace-expéditeur-and-espace-voyageur-update).
 
+## E-COM: collaborative parcel transport (`#ecom`)
+
+Built from the *GOTRAJET E-COM — cahier de proposition fonctionnelle*. The client publishes a parcel request, GOTRAJET computes a **price cap (plafond)**, travellers who already make a compatible trip offer a price **at or under the cap** (an offer above it is blocked), and the client chooses. Two markets are distinct from the entry and in both journeys: **E-COM Local** (same city, door to door) and **Transport national** (between two cities).
+
+- **Client** (Espace Expéditeur): `#ecom` (entry, two markets), `#ecom-new/local|national` (form with live cap), `#ecom-requests` (awaiting offers / in progress / delivered / history), `#ecom-request/{id}` (offers sorted by price, rating or time; choice with payment summary; pickup and delivery codes; photo proof; timeline; rating; report). Parcel photos and, for Local, a distance computed from the two neighbourhoods.
+- **Traveller** (Espace Voyageur): `#ecom-feed` (requests matching their trips, all requests, my offers; Local/National filter), `#ecom-job/{id}` (offer with live earnings and the cap check, then the job: pickup code and photo, "arrived", handoff photo or recipient's signature when required, delivery code, net earnings).
+- **Admin**: tab **E-COM** with the steering indicators split Local/National, and the cap settings.
+
+Details, rules and API: [docs/change.md](docs/change.md).
+
 ## Screens and behavior
 
 - Welcome/splash, three-step onboarding, language selection, registration (individual/carrier), email demo entry, Google/Apple/Facebook demo entry, password recovery explanation, sign-out.

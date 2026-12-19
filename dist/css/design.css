@@ -348,3 +348,145 @@ body.dark .site #coverage .city-chips button {
   flex-wrap: wrap;
   row-gap: 8px;
 }
+
+/* ---------- 14. Desktop sidebar on short screens ---------- */
+/* Four spaces and seven links (E-COM) no longer fit a 900px-high window: the decorative eco card gives way first,
+   then the sidebar scrolls instead of letting the profile block overlap the links. */
+@media (min-width: 801px) {
+  .sidebar {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 801px) and (max-height: 980px) {
+  .sidebar .eco {
+    display: none;
+  }
+}
+
+/* ---------- §20 Top bar: balance ("Solde") next to the language, compact on phones ---------- */
+.balance-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.18s var(--ease), background-color 0.18s var(--ease);
+}
+.balance-chip:hover {
+  border-color: #ff9a38;
+  background: rgba(255, 255, 255, 0.08);
+}
+.balance-chip > .ico {
+  width: 18px;
+  height: 18px;
+  color: #ffb565;
+  flex: none;
+}
+.balance-chip > span {
+  display: grid;
+  line-height: 1.1;
+}
+.balance-chip small {
+  color: #cad8e5;
+  font-size: 12px;
+}
+.balance-chip b {
+  font-size: 13px;
+}
+.language-select.short {
+  display: none;
+}
+@media (max-width: 560px) {
+  .top-actions .site-link {
+    display: none;
+  }
+  .balance-chip {
+    position: relative;
+    padding: 4px 8px 4px 6px;
+    gap: 5px;
+  }
+  .balance-chip small {
+    display: none;
+  }
+  .balance-chip::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+  .language-select:not(.short) {
+    display: none;
+  }
+  .topbar .language-select.short {
+    display: inline-block;
+    width: auto;
+    min-width: 0;
+    padding: 6px 2px;
+  }
+}
+
+/* ---------- §21 Space hero: the two actions share one row, equal width, on phones ---------- */
+@media (max-width: 640px) {
+  .space-hero-actions.pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .space-hero-actions.pair .btn {
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 10px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+  }
+}
+
+/* ---------- §22 Empty states: their actions are centred like the text above them ---------- */
+.empty .detail-actions {
+  justify-content: center;
+}
+
+/* §20b Narrow phones: the brand keeps its mark, the balance its amount, so the space switch, balance,
+   language and notifications all fit in one row (checked at 360px and 390px). */
+@media (max-width: 440px) {
+  .topbar {
+    gap: 8px;
+  }
+  .top-actions {
+    gap: 6px;
+  }
+  .mobile-brand > b {
+    display: none;
+  }
+  .balance-chip > .ico {
+    display: none;
+  }
+  .balance-chip {
+    padding-inline: 8px;
+  }
+  .topbar .space-switch.compact {
+    gap: 2px;
+    padding: 3px;
+  }
+  .topbar .space-switch.compact button {
+    min-width: 30px;
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 370px) {
+  .topbar .language-select.short {
+    padding-inline: 0;
+  }
+  .balance-chip b {
+    font-size: 12px;
+  }
+}

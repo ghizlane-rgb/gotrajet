@@ -386,6 +386,17 @@ def pickup(parcel_id: str, user: User = Depends(current_user), db: Session = Dep
     p = _as_traveler(db, parcel_id, user)
     if p.status != "accepted":
         raise HTTPException(409, "not_accepted")
+    # E-COM parcels need the sender's pickup code: POST /api/ecom/requests/{id}/pickup.
+    from ..models import EcomRequest
+    if db.scalar(select(EcomRequest.id).where(EcomRequest.parcel_id == p.id)):
+        raise HTTPException(409, "pickup_code_required")
+    do_pickup(db, p, user)
+    db.commit()
+    return {"request": parcel_for_traveler(db, p)}
+
+
+def do_pickup(db: Session, p: Parcel, user: User) -> None:
+    """Marks the parcel as collected and texts the recipient the delivery code (caller commits)."""
     p.status, p.picked_at = "picked_up", now()
     notify(db, p.sender, "onRoad", f"{_route(p.trip)} · #{p.id}", f"tracking/{p.id}", sms=True)
     # The recipient gets the handoff code by SMS so they can give it to the traveller on delivery.
@@ -396,29 +407,54 @@ def pickup(parcel_id: str, user: User = Depends(current_user), db: Session = Dep
         f"Donnez le code {p.handoff_code} au voyageur {user.name} à la remise.",
         "gotrajet_recipient", [p.sender.name, _route(p.trip), p.handoff_code, user.name],
     )
-    db.commit()
-    return {"request": parcel_for_traveler(db, p)}
 
 
 class CodeIn(BaseModel):
     code: str = Field(pattern=r"^\d{4}$")
 
 
+def check_deliverable(db: Session, p: Parcel) -> None:
+    """What must hold before a delivery proof (the recipient's code or the E-COM tracking QR) is even checked."""
+    if p.status != "picked_up":
+        raise HTTPException(409, "not_picked_up")
+    # E-COM: fragile or valuable parcels need a handoff photo or the recipient's signature as well as the code.
+    from ..models import EcomRequest
+    from .ecom import has_delivery_photo, photo_required
+    er = db.scalar(select(EcomRequest).where(EcomRequest.parcel_id == p.id))
+    if er and photo_required(er) and not has_delivery_photo(db, er):
+        raise HTTPException(409, "delivery_photo_required")
+    if p.code_attempts >= 5:  # wrong codes and wrong QR codes count together
+        raise HTTPException(429, "too_many_attempts")
+
+
+def wrong_proof(db: Session, p: Parcel, detail: str) -> None:
+    p.code_attempts += 1
+    db.commit()
+    raise HTTPException(400, detail)
+
+
+def finish_delivery(db: Session, p: Parcel) -> None:
+    """The recipient's proof was accepted: delivered, then paid (caller commits)."""
+    from ..models import EcomRequest
+    er = db.scalar(select(EcomRequest).where(EcomRequest.parcel_id == p.id))
+    p.status, p.delivered_at = "delivered", now()
+    # E-COM (spec §9): the money stays held while the client can still report a problem (ECOM_RELEASE_HOURS);
+    # settle_ecom_escrows() pays the traveller afterwards. Other parcels are paid at once, as before.
+    if p.escrow == "held" and not (er and settings.ecom_release_hours > 0):
+        release_escrow(db, p)
+    if er:
+        notify(db, p.sender, "ecomDelivered", f"#{er.id}", f"ecom-request/{er.id}", sms=True)
+    else:
+        notify(db, p.sender, "delivered", f"#{p.id}", f"parcel/{p.id}", sms=True)
+
+
 @router.post("/parcels/{parcel_id}/deliver")
 def deliver(parcel_id: str, data: CodeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     p = _as_traveler(db, parcel_id, user)
-    if p.status != "picked_up":
-        raise HTTPException(409, "not_picked_up")
-    if p.code_attempts >= 5:
-        raise HTTPException(429, "too_many_attempts")
+    check_deliverable(db, p)
     if not secrets.compare_digest(data.code, p.handoff_code):
-        p.code_attempts += 1
-        db.commit()
-        raise HTTPException(400, "wrong_code")
-    p.status, p.delivered_at = "delivered", now()
-    if p.escrow == "held":
-        release_escrow(db, p)
-    notify(db, p.sender, "delivered", f"#{p.id}", f"parcel/{p.id}", sms=True)
+        wrong_proof(db, p, "wrong_code")
+    finish_delivery(db, p)
     db.commit()
     return {"request": parcel_for_traveler(db, p)}
 

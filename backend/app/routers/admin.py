@@ -14,7 +14,7 @@ from ..models import (
 from ..security import admin_base, admin_user, totp_new_secret, totp_verify
 from ..services import (
     cancellation_out, cancels_this_month, cash_out, iso, is_verified_traveler, ledger, mad, notify, parcel_for_sender,
-    refund_escrow, release_escrow, user_out, verification_state,
+    refund_escrow, release_escrow, settle_ecom_escrows, user_out, verification_state,
 )
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -72,6 +72,8 @@ def twofa_enable(data: OtpIn, admin: User = Depends(admin_base), db: Session = D
 
 @router.get("/stats")
 def stats(admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    settle_ecom_escrows(db)  # E-COM deliveries whose complaint period is over are paid before counting
+    db.commit()
     count = lambda q: db.scalar(q) or 0  # noqa: E731
     by_status = dict(db.execute(select(Parcel.status, func.count(Parcel.id)).group_by(Parcel.status)).all())
     held = count(select(func.sum(Parcel.price_cents)).where(Parcel.escrow.in_(("held", "frozen"))))

@@ -359,3 +359,96 @@ class ShopLeg(Base):
     done_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     order: Mapped[ShopOrder] = relationship(lazy="joined")
     courier: Mapped[User | None] = relationship(lazy="joined")
+
+
+# ---------- E-COM: the client publishes a parcel request, travellers bid under a GOTRAJET price cap ----------
+# Two markets: "local" (same city, door to door) and "national" (between two cities). New tables, no migration.
+# Once the client picks an offer, the request becomes a normal Parcel on the traveller's trip, so payment held in
+# escrow, the recipient's delivery code, disputes, reviews and earnings all reuse the existing parcel flow.
+
+class EcomRequest(Base):
+    __tablename__ = "ecom_requests"
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default=lambda: new_id("EC", 6))
+    sender_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    market: Mapped[str] = mapped_column(String(10), index=True)  # local | national
+    from_city: Mapped[str] = mapped_column(String(40), index=True)
+    to_city: Mapped[str] = mapped_column(String(40), index=True)
+    pickup_area: Mapped[str] = mapped_column(String(80), default="")  # neighbourhood, shown before selection
+    pickup_address: Mapped[str] = mapped_column(String(200))  # exact address, shown to the selected traveller only
+    dropoff_area: Mapped[str] = mapped_column(String(80), default="")
+    dropoff_address: Mapped[str] = mapped_column(String(200))
+    access_notes: Mapped[str] = mapped_column(Text, default="")  # door code, floor, landmarks…
+    category: Mapped[str] = mapped_column(String(20), default="small")  # documents | small | medium | large | fragile | goods | pallet
+    content: Mapped[str] = mapped_column(String(200), default="")
+    weight_kg: Mapped[float] = mapped_column(Float)
+    length_cm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    width_cm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    height_cm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    value_cents: Mapped[int] = mapped_column(Integer, default=0)
+    date: Mapped[str] = mapped_column(String(10), index=True)  # wished date YYYY-MM-DD
+    flex_days: Mapped[int] = mapped_column(Integer, default=0)  # 0..3 days later is fine too
+    slot: Mapped[str] = mapped_column(String(12), default="any")  # morning | afternoon | evening | any
+    urgent: Mapped[bool] = mapped_column(Boolean, default=False)
+    distance_km: Mapped[float] = mapped_column(Float, default=0)
+    recipient: Mapped[str] = mapped_column(String(80))
+    recipient_phone: Mapped[str] = mapped_column(String(30))
+    cap_cents: Mapped[int] = mapped_column(Integer)  # GOTRAJET maximum: no offer above it is accepted
+    pickup_code: Mapped[str] = mapped_column(String(4))  # the sender gives it to the traveller at collection
+    status: Mapped[str] = mapped_column(String(20), default="open", index=True)  # open | booked | cancelled | expired
+    offer_id: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    parcel_id: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    arrived_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    sender: Mapped[User] = relationship(lazy="joined")
+
+
+class EcomOffer(Base):
+    __tablename__ = "ecom_offers"
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default=lambda: new_id("OF", 6))
+    request_id: Mapped[str] = mapped_column(ForeignKey("ecom_requests.id", ondelete="CASCADE"), index=True)
+    traveler_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    trip_id: Mapped[str | None] = mapped_column(String(20), nullable=True)  # the traveller's published trip, if any
+    price_cents: Mapped[int] = mapped_column(Integer)
+    depart_time: Mapped[str] = mapped_column(String(5))  # HH:MM, collection around this time
+    eta: Mapped[str] = mapped_column(String(5), default="")  # HH:MM, estimated delivery
+    vehicle: Mapped[str] = mapped_column(String(20), default="car")
+    detour_km: Mapped[float] = mapped_column(Float, default=0)
+    message: Mapped[str] = mapped_column(String(500), default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)  # pending | accepted | rejected | withdrawn
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    traveler: Mapped[User] = relationship(lazy="joined")
+
+
+class EcomTracking(Base):
+    """Tracking QR code of a booked E-COM request. Generated when the client books a traveller; the QR holds the
+    public tracking link (#track/<token>). The recipient shows it at the door and the chosen traveller scans it:
+    that confirms the delivery, like the 4-digit code. New table, so existing databases need no migration."""
+    __tablename__ = "ecom_tracking"
+    request_id: Mapped[str] = mapped_column(ForeignKey("ecom_requests.id", ondelete="CASCADE"), primary_key=True)
+    token: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    scanned_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # delivery confirmed by scan
+
+
+class AppSetting(Base):
+    """A value the team changed from the admin panel (E-COM scale, commissions, proofs, payment hold). It replaces
+    the environment variable of the same name. New table, so existing databases need no migration."""
+    __tablename__ = "app_settings"
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    value: Mapped[float] = mapped_column(Float)
+    updated_by: Mapped[str] = mapped_column(String(20), default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class EcomPhoto(Base):
+    """Photos of an E-COM request: the parcel (by the sender, before offers), and proof of pickup / delivery
+    (by the chosen traveller). Files live in the upload folder, served only to the people involved."""
+    __tablename__ = "ecom_photos"
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default=lambda: new_id("PH"))
+    request_id: Mapped[str] = mapped_column(ForeignKey("ecom_requests.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))  # parcel | pickup | delivery | signature
+    stored_name: Mapped[str] = mapped_column(String(80))
+    content_type: Mapped[str] = mapped_column(String(40))
+    uploaded_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)

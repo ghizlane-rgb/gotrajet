@@ -678,7 +678,7 @@ function updateChrome() {
   $(".breadcrumb").innerHTML =
     `${t(spaceOf(state.space)[4])} <span>/</span> <b id="crumb">${t({ directory: "screenDirectory", traveler: "become", detail: "tripDetails", checkout: "payment", parcel: "parcel", success: "bookingSuccess", support: "contactSupport", review: "evaluate", "space-sender": "dashboard", "space-traveler": "dashboard", trip: "myTrip", request: "requestDetail", home: "findTrip", parcels: "myShipments", ...PAGE_TITLES }[route.page] || route.page)}</b>`;
   $(".top-actions").innerHTML =
-    `${spaceSwitch("compact")}<a href="#welcome" class="demo site-link">${icon("globe")}<span>${t("backToSite")}</span></a><select class="language-select" data-language aria-label="${t("language")}">${Object.entries(
+    `${spaceSwitch("compact")}<a href="#welcome" class="demo site-link">${icon("globe")}<span>${t("backToSite")}</span></a><a href="#wallet" class="balance-chip" aria-label="${esc(t("headerBalance") + " : " + money(state.balance))}" title="${esc(t("headerBalance"))}">${icon("wallet")}<span><small>${t("headerBalance")}</small><b>${money(state.balance)}</b></span></a><select class="language-select" data-language aria-label="${t("language")}">${Object.entries(
       LANGUAGES,
     )
       .map(
@@ -687,7 +687,9 @@ function updateChrome() {
       )
       .join(
         "",
-      )}</select><button data-go="notifications" aria-label="${t("notifications")}" class="icon-button">${icon("bell")}${state.notifications.some((n) => !n.read) ? "<i></i>" : ""}</button><button data-go="profile" class="avatar small" aria-label="${t("profile")}">${esc(state.profile.name[0])}</button>`;
+      )}</select><select class="language-select short" data-language aria-label="${t("language")}">${Object.keys(LANGUAGES)
+      .map((k) => `<option value="${k}" ${language === k ? "selected" : ""}>${k.toUpperCase()}</option>`)
+      .join("")}</select><button data-go="notifications" aria-label="${t("notifications")}" class="icon-button">${icon("bell")}${state.notifications.some((n) => !n.read) ? "<i></i>" : ""}</button><button data-go="profile" class="avatar small" aria-label="${t("profile")}">${esc(state.profile.name[0])}</button>`;
   $("#close-modal").setAttribute("aria-label", t("close"));
   $("footer").innerHTML =
     `<span>© ${new Date().getFullYear()} GOTRAJET · ${t("together")}</span><a href="#welcome">${t("backToSite")}</a><a href="#about">${t("about")}</a><a href="#privacy">${t("privacy")}</a><a href="#directory">${t("screenDirectory")}</a>`;
@@ -1380,7 +1382,7 @@ function settingLink(page, i, label = page, sub = "") {
 function profile() {
   return (
     head("profile", t("space")) +
-    `<div class="profile-card">${avatar(state.profile.name)}<div><h2>${esc(state.profile.name)}</h2><p>${esc(state.profile.email)}</p><span class="stars">★ 4,9 / 5 · ${t("demo")}</span></div><button class="btn" data-action="edit-profile">${t("editProfile")}</button></div>${spaceCards()}<div class="profile-links">${[
+    `<div class="profile-card">${avatar(state.profile.name)}<div><h2>${esc(state.profile.name)}</h2><p>${esc(state.profile.email)}</p><span class="stars">★ 4,9 / 5 · ${t("demo")}</span></div><button class="btn" data-action="edit-profile">${t("editProfile")}</button></div>${spaceCards()}<section class="trust-card" aria-labelledby="trust-card-title"><span class="trust-card-icon">${icon("shield")}</span><div><h2 id="trust-card-title">${t("trustCardTitle")}</h2><ul>${["trustCard1", "trustCard2", "trustCard3"].map((k) => `<li>${icon("check")}<span>${t(k)}</span></li>`).join("")}</ul></div>${btn(t("learnMore"), "help", "outline")}</section><div class="profile-links">${[
       ["addresses", "pin"],
       ["payments", "card"],
       ["wallet", "wallet"],
@@ -2004,7 +2006,7 @@ function kpi(i, value, label, tone = "") {
 }
 function spaceHero(kind) {
   const sender = kind === "sender";
-  return `<section class="space-hero ${kind}"><div><span class="eyebrow">GOTRAJET · ${t(sender ? "asSender" : "asTraveler")}</span><h1>${t(sender ? "senderSpace" : "travelerSpace")}</h1><p>${t(sender ? "senderSpaceSub" : "travelerSpaceSub")}</p></div><div class="space-hero-actions">${sender ? btn(icon("plus") + t("send"), "send", "") : btn(icon("plus") + t("propose"), "publish", "")}<button type="button" class="btn ghost" data-action="switch-space" data-value="${sender ? "traveler" : "sender"}">${icon(sender ? "car" : "box")}${t(sender ? "travelerSpace" : "senderSpace")}</button></div></section>`;
+  return `<section class="space-hero ${kind}"><div><span class="eyebrow">GOTRAJET · ${t(sender ? "asSender" : "asTraveler")}</span><h1>${t(sender ? "senderSpace" : "travelerSpace")}</h1><p>${t(sender ? "senderSpaceSub" : "travelerSpaceSub")}</p></div><div class="space-hero-actions pair">${sender ? btn(icon("plus") + t("send"), "send", "") : btn(icon("plus") + t("propose"), "publish", "")}<button type="button" class="btn ghost" data-action="switch-space" data-value="${sender ? "traveler" : "sender"}">${icon(sender ? "car" : "box")}${t(sender ? "travelerSpace" : "senderSpace")}</button></div></section>`;
 }
 /* Rows are [labelKey, html]; callers escape user data. */
 function infoList(rows) {
@@ -2300,6 +2302,18 @@ function travelerSpace() {
   const e = earningsSummary();
   return (
     spaceHero("traveler") +
+    `<section class="quick-actions traveler-tiles" aria-label="${t("travelerSpace")}">${[
+      ["trips", "route", "trips"],
+      ["ecom-feed", "bag", "ecMyOffers", "ec-scope", "ecMyOffers"],
+      ["requests", "box", "travelerParcels"],
+      ["profile", "user", "profile"],
+    ]
+      .map(([p, i, k, action, value]) =>
+        action
+          ? `<button class="quick" data-action="${action}" data-value="${value}"><span class="tile-icon">${icon(i)}</span><div><b>${t(k)}</b></div><span>›</span></button>`
+          : `<button class="quick" data-go="${p}"><span class="tile-icon">${icon(i)}</span><div><b>${t(k)}</b></div><span>›</span></button>`,
+      )
+      .join("")}</section>` +
     verificationBanner() +
     travelerAccount() +
     `<div class="kpi-grid">${kpi("wallet", money(e.thisMonth), t("kpiMonthEarnings"), "orange")}${kpi("clock", money(e.pending), t("kpiPendingEarnings"), "blue")}${kpi("bell", waiting.length, t("kpiRequests"), waiting.length ? "alert" : "")}${kpi("box", e.delivered.length, t("kpiCarried"), "green")}</div>` +
@@ -2391,11 +2405,54 @@ function requestPage() {
       : "")
   );
 }
+/* Earnings over time (one series, net after the fee): 7 days, 30 days or 12 months. The history table below is its
+   table view. Bars are focusable; hover or focus shows the period and amount. */
+let earnPeriod = "earn7d";
+function earningsChart(e) {
+  const now = new Date();
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const months = earnPeriod === "earn12m";
+  const buckets = [];
+  if (months)
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets.push({ key: ymd(d).slice(0, 7), label: d.toLocaleDateString(locale(), { month: "narrow" }), full: d.toLocaleDateString(locale(), { month: "long", year: "numeric" }), v: 0 });
+    }
+  else {
+    const n = earnPeriod === "earn30d" ? 30 : 7;
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      buckets.push({ key: ymd(d), label: n === 7 ? d.toLocaleDateString(locale(), { weekday: "short" }) : i % 7 === 0 ? d.toLocaleDateString(locale(), { day: "numeric" }) : "", full: d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }), v: 0 });
+    }
+  }
+  const byKey = Object.fromEntries(buckets.map((b) => [b.key, b]));
+  e.delivered.forEach((r) => {
+    const b = byKey[String(r.deliveredAt || "").slice(0, months ? 7 : 10)];
+    if (b) b.v = round2(b.v + netOf(r.price));
+  });
+  const total = round2(buckets.reduce((sum, b) => sum + b.v, 0)),
+    max = Math.max(...buckets.map((b) => b.v));
+  const bars = buckets
+    .map(
+      (b) =>
+        `<li class="earn-bar" tabindex="0" aria-label="${esc(b.full)} : ${esc(money(b.v))}"><span class="earn-col"><span class="earn-fill" style="height:${b.v && max ? Math.max(3, (b.v / max) * 100) : 0}%"></span></span><span class="earn-tip" aria-hidden="true">${esc(b.full)}<b>${money(b.v)}</b></span><small aria-hidden="true">${esc(b.label)}</small></li>`,
+    )
+    .join("");
+  return panel(
+    `<div class="section-heading"><h2>${t("earnChartTitle")}</h2>${tabs(["earn7d", "earn30d", "earn12m"], earnPeriod, "earn-period")}</div><div class="earn-total"><strong>${money(total)}</strong><small>${t("earnChartSub")}</small></div>${
+      max
+        ? `<div class="earn-plot"><span class="earn-max" aria-hidden="true">${money(max)}</span><ol class="earn-bars ${buckets.length > 12 ? "dense" : ""}" aria-label="${esc(t("earnChartTitle") + " · " + t(earnPeriod))}">${bars}</ol></div>`
+        : `<p class="muted earn-empty">${t("earnChartEmpty")}</p>`
+    }`,
+    "earn-chart",
+  );
+}
 function earningsPage() {
   const e = earningsSummary();
   return (
     head("earnings", t("travelerSpaceSub")) +
     `<div class="kpi-grid">${kpi("wallet", money(e.total), t("totalEarned"), "orange")}${kpi("calendar", money(e.thisMonth), t("kpiMonthEarnings"), "blue")}${kpi("clock", money(e.pending), t("kpiPendingEarnings"))}${kpi("check", money(e.available), t("available"), "green")}</div>` +
+    earningsChart(e) +
     panel(
       `<div class="section-heading"><h2>${t("available")} : ${money(e.available)}</h2><button class="btn" data-action="withdraw" ${e.available <= 0 ? "disabled" : ""}>${icon("wallet")}${t("withdraw")}</button></div><p class="muted">${t("earningsNote")}</p>`,
     ) +
@@ -3472,6 +3529,10 @@ const actions = {
     ].forEach((k) => localStorage.removeItem(k));
     location.href = location.pathname + "#welcome";
     location.reload();
+  },
+  "earn-period": (el) => {
+    earnPeriod = el.dataset.value;
+    render();
   },
 };
 const submits = {

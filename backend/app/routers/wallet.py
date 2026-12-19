@@ -21,7 +21,7 @@ from ..models import CashTopup, LedgerEntry, Parcel, Payout, Trip, User, now
 from ..security import current_user, limiter
 from ..services import (
     CASH_MAX_CENTS, CASH_MIN_CENTS, CASH_NETWORKS, balance_cents, cash_out, cents, expire_cash_topups, ledger,
-    ledger_out, mad, mark_cash_paid, net_for_traveler, new_cash_reference, notify,
+    ledger_out, mad, mark_cash_paid, net_for_traveler, new_cash_reference, notify, settle_ecom_escrows,
 )
 
 router = APIRouter(prefix="/api", tags=["wallet"])
@@ -39,13 +39,16 @@ def withdrawable_cents(db: Session, user_id: str) -> int:
 @router.get("/me/wallet")
 def wallet(user: User = Depends(current_user), db: Session = Depends(get_db)):
     expire_cash_topups(db, user.id)
+    settle_ecom_escrows(db)
     db.commit()
     entries = db.scalars(select(LedgerEntry).where(LedgerEntry.user_id == user.id).order_by(LedgerEntry.id.desc()).limit(200)).all()
     topups = db.scalars(select(CashTopup).where(CashTopup.user_id == user.id).order_by(CashTopup.created_at.desc()).limit(50)).all()
     payouts = db.scalars(select(Payout).where(Payout.user_id == user.id).order_by(Payout.created_at.desc())).all()
     mine = db.scalars(select(Parcel).join(Trip).where(Trip.traveler_id == user.id)).all()
     month = now().date().isoformat()[:7]
-    delivered = [p for p in mine if p.status == "delivered"]
+    # Delivered and paid; an E-COM delivery still in its complaint period (or in dispute) counts as pending.
+    held = [p for p in mine if p.status == "delivered" and p.escrow in ("held", "frozen")]
+    delivered = [p for p in mine if p.status == "delivered" and p not in held]
     total = sum(net_for_traveler(p) for p in delivered)
     return {
         "balance": mad(balance_cents(db, user.id)),
@@ -56,7 +59,7 @@ def wallet(user: User = Depends(current_user), db: Session = Depends(get_db)):
         "earnings": {
             "total": mad(total),
             "thisMonth": mad(sum(net_for_traveler(p) for p in delivered if p.delivered_at and p.delivered_at.isoformat().startswith(month))),
-            "pending": mad(sum(net_for_traveler(p) for p in mine if p.status in ("accepted", "picked_up"))),
+            "pending": mad(sum(net_for_traveler(p) for p in mine if p.status in ("accepted", "picked_up") or p in held)),
             "withdrawn": mad(sum(p.amount_cents for p in payouts if p.status != "rejected")),
             "available": mad(withdrawable_cents(db, user.id)),
         },

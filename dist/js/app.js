@@ -682,7 +682,7 @@ function updateChrome() {
     )
     .join("");
   $(".breadcrumb").innerHTML =
-    `${t(spaceOf(state.space)[4])} <span>/</span> <b id="crumb">${t({ directory: "screenDirectory", traveler: "become", detail: "tripDetails", checkout: "payment", parcel: "parcel", success: "bookingSuccess", support: "contactSupport", review: "evaluate", "space-sender": "dashboard", "space-traveler": "dashboard", logistics: "dashboard", trip: "myTrip", request: "requestDetail", home: "findTrip", parcels: "myShipments", ...PAGE_TITLES }[route.page] || route.page)}</b>`;
+    `${t(spaceOf(state.space)[4])} <span>/</span> <b id="crumb">${t({ directory: "screenDirectory", traveler: "become", detail: "tripDetails", checkout: "payment", parcel: "parcel", success: "bookingSuccess", support: "contactSupport", review: "evaluate", "space-sender": "dashboard", "space-traveler": "dashboard", trip: "myTrip", request: "requestDetail", home: "findTrip", parcels: "myShipments", ...PAGE_TITLES, ...Object.fromEntries(SPACES.map((x) => [x[3], "dashboard"])) }[route.page] || route.page)}</b>`;
   $(".top-actions").innerHTML =
     `${spaceSwitch("compact")}<a href="#welcome" class="demo site-link">${icon("globe")}<span>${t("backToSite")}</span></a><a href="#wallet" class="balance-chip" aria-label="${esc(t("headerBalance") + " : " + money(state.balance))}" title="${esc(t("headerBalance"))}">${icon("wallet")}<span><small>${t("headerBalance")}</small><b>${money(state.balance)}</b></span></a><select class="language-select" data-language aria-label="${t("language")}">${Object.entries(
       LANGUAGES,

@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     # ---------- Merchant ----------
     go("space-shop")
     check("shop setup form shown", page.locator("#shop-form").count() == 1)
-    check("space switch has 4 spaces", page.locator(".sidebar .space-switch button").count() == 4)
+    check("space switch has 5 spaces (with Logistique)", page.locator(".sidebar .space-switch button").count() == 5)
     page.fill("#shop-form [name=name]", "Boutique Zina")
     page.fill("#shop-form [name=address]", "rue Tarik Ibn Ziad")
     page.click("#shop-form button.btn.wide")

@@ -21,6 +21,8 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(URL, wait_until='domcontentloaded')
     page.wait_for_selector('.welcome-content')
+    # shop.js and ecom.js register their pages after app.js: list the pages once every script has run
+    page.wait_for_function("() => pages['space-shop'] && pages['ecom'] && pages['logistics']")
     screens = page.evaluate("Object.keys(pages)")
 
     def go(route):

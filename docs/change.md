@@ -2,7 +2,7 @@
 
 ## 22 December 2026 — Moving & logistics (Déménagement & logistique)
 
-A new space, **Logistique**, next to the other spaces (side menu switch, top bar on phones). It works in the local demo and with the real backend.
+A new space, **Logistique**, next to Expéditeur, Voyageur, Commerçant and Livreur. The space switch now has five buttons: 3 + 2 in the side menu, icons only in the top bar on phones (narrower at 440 px or less, so the balance, language and bell still fit at 360 px). It works in the local demo and with the real backend.
 
 | Part | What it does |
 | --- | --- |
@@ -17,7 +17,9 @@ A new space, **Logistique**, next to the other spaces (side menu switch, top bar
 **API:** `GET /api/logistics/config`, `GET /api/logistics/freight` (`from`, `to`, `date`, `type`), `GET /api/logistics/freight/{id}`, `POST /api/logistics/freight`, `POST /api/logistics/freight/{id}/requests`, `POST /api/logistics/freight/{id}/full|reopen|complete|cancel`, `POST /api/logistics/requests/{id}/accept|decline|cancel`, `GET /api/logistics/vehicles` (`type`, `city`), `GET /api/logistics/vehicles/{id}`, `POST /api/logistics/vehicles`, `PUT /api/logistics/vehicles/{id}`, `POST /api/logistics/vehicles/{id}/pause|activate|delete|unlock`, `POST /api/logistics/pro`, `GET /api/me/logistics`, `GET /api/admin/logistics`, `POST /api/admin/vehicles/{id}/block|activate`. New tables `vehicles`, `freight_trips`, `freight_requests`, `logistics_passes` (created automatically; existing databases need no migration). Dev test data: three vehicles and two empty returns for the test carriers (also added to an existing dev database).
 **Settings:** `LOGISTICS_PRO_MONTHLY_MAD` (199), `LOGISTICS_CONTACT_FEE_MAD` (15), `LOGISTICS_PRO_DISCOUNT` (0.10), `LOGISTICS_PRO_DAYS` (30).
 **Files:** `backend/app/routers/logistics.py`, `dist/js/logistics.js`, `dist/css/logistics.css`; wiring in `dist/js/app.js`, `dist/js/server.js`, `dist/index.html`, admin panel.
-**Tests:** `backend/tests/test_logistics.py` (3 tests); a logistics flow and the new screens in `tests/browser_checks.py` (its address can now be set with `GJ_URL`).
+**Tests:** `backend/tests/test_logistics.py` (3 tests), backend 51/51. A logistics flow and the new screens in `tests/browser_checks.py` (420 screens + 25 flows; its address can now be set with `GJ_URL`, and it waits for shop.js and ecom.js before listing the pages, which it sometimes did too early). `shop_checks.py` 30/30 (now expects 5 spaces), `smart_checks.py` 47/47, `ecom_checks.py`, `server_e2e.py`, `server_smart_e2e.py` and `server_shop_e2e.py` 11/11 pass.
+
+**Also:** the breadcrumb of a space's home page now reads "<space> / Dashboard" for every space (it repeated the space name for Commerçant and Livreur).
 **Also fixed:** the earnings calculator form used an inline `onsubmit`, refused by the server's Content Security Policy (reported by `tests/server_e2e.py`); it is now handled like the other forms. A browser check read the menu just before it was redrawn; it now waits for it.
 **Not yet:** online payment of the transport itself through GOTRAJET (escrow, as for parcels) and reviews of carriers after a move; the dedicated-hire estimate uses approximate market rates per km.
 

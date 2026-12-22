@@ -22,6 +22,16 @@
 .space-switch.compact[data-count="5"] button span {
   display: none;
 }
+@media (max-width: 440px) {
+  /* five icons must leave room for the balance, language and bell on a 360px phone */
+  .topbar .space-switch.compact[data-count="5"] {
+    gap: 1px;
+  }
+  .topbar .space-switch.compact[data-count="5"] button {
+    min-width: 26px;
+    padding-inline: 3px;
+  }
+}
 /* Long vehicle names wrap instead of widening the columns */
 .space-columns > * {
   min-width: 0;

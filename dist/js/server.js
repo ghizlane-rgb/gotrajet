@@ -8,7 +8,7 @@
   // Wording that changes when money is real
   phrase("withdraw", "Retirer mes gains", "Withdraw my earnings", "سحب أرباحي");
   phrase("earningsNote", "Gains après la commission GOTRAJET de 10 %. Ils sont versés dans votre solde à chaque livraison confirmée par code.", "Earnings after the 10% GOTRAJET fee. They reach your balance each time a delivery is confirmed with the code.", "الأرباح بعد عمولة GOTRAJET البالغة 10%. تُضاف إلى رصيدك عند كل تسليم مؤكد بالرمز.");
-  const PUBLIC_PAGES = ["welcome", "onboarding", "login", "register", "forgot", "reset", "home", "results", "detail", "help", "about", "impact", "terms", "privacy", "directory", "suivi", "track"];
+  const PUBLIC_PAGES = ["welcome", "onboarding", "login", "register", "forgot", "reset", "home", "results", "detail", "help", "about", "impact", "terms", "privacy", "directory", "suivi", "track", ...LOGISTICS_PUBLIC];
   const S = { me: null, trips: [], tripsAt: 0, earnings: {}, received: [], conversations: [], lastJson: "", ready: false };
 
   /* ---------- Cloudflare Turnstile (anti-robot check), only when the server has a site key ---------- */

@@ -19,8 +19,8 @@ from starlette.concurrency import run_in_threadpool
 from . import overrides
 from .config import settings
 from .db import Base, SessionLocal, engine
-from .routers import account, admin, auth, ecom, market, shop, wallet
-from .seed import ensure_admin, seed_test_data
+from .routers import account, admin, auth, ecom, logistics, market, shop, wallet
+from .seed import ensure_admin, seed_logistics, seed_test_data
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -35,6 +35,7 @@ def _prepare_database() -> None:
         ensure_admin(db)
         if os.getenv("SEED_TEST_DATA", "true" if not settings.is_prod else "false") == "true":
             seed_test_data(db)
+            seed_logistics(db)
 
 
 @asynccontextmanager
@@ -61,7 +62,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-for r in (auth.router, market.router, ecom.router, shop.router, wallet.router, account.router, admin.router):
+for r in (auth.router, market.router, logistics.router, ecom.router, shop.router, wallet.router, account.router, admin.router):
     app.include_router(r)
 
 

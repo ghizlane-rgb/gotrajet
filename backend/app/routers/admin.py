@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import get_db
 from ..models import (
-    AuditLog, CashTopup, Dispute, LedgerEntry, Parcel, Payout, SupportTicket, TravelerCancellation, Trip, TwoFactor,
-    User, VerificationDoc, now,
+    AuditLog, CashTopup, Dispute, FreightRequest, FreightTrip, LedgerEntry, LogisticsPass, Parcel, Payout,
+    SupportTicket, TravelerCancellation, Trip, TwoFactor, User, Vehicle, VerificationDoc, now,
 )
 from ..security import admin_base, admin_user, totp_new_secret, totp_verify
 from ..services import (
@@ -93,8 +93,55 @@ def stats(admin: User = Depends(admin_user), db: Session = Depends(get_db)):
         "pendingCash": count(select(func.count(CashTopup.id)).where(CashTopup.status == "pending")),
         "openTickets": count(select(func.count(SupportTicket.id)).where(SupportTicket.status == "open")),
         "pendingClaims": count(select(func.count(TravelerCancellation.id)).where(TravelerCancellation.claim_status == "pending")),
+        "vehicles": count(select(func.count(Vehicle.id)).where(Vehicle.status == "active")),
+        "openFreight": count(select(func.count(FreightTrip.id)).where(FreightTrip.status == "open")),
+        "activePro": count(select(func.count(func.distinct(LogisticsPass.user_id))).where(
+            LogisticsPass.kind == "pro", LogisticsPass.ends_at > now())),
+        "logisticsRevenue": mad(count(select(func.sum(LogisticsPass.amount_cents)))),
         "sandbox": settings.sandbox,
     }
+
+
+# ---------- Moving & logistics ----------
+
+@router.get("/logistics")
+def logistics_overview(admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    from .logistics import contact_views
+    vehicles = db.scalars(select(Vehicle).where(Vehicle.status != "deleted").order_by(Vehicle.created_at.desc()).limit(300)).all()
+    freight = db.scalars(select(FreightTrip).order_by(FreightTrip.created_at.desc()).limit(200)).all()
+    passes = db.scalars(select(LogisticsPass).where(LogisticsPass.kind == "pro").order_by(LogisticsPass.created_at.desc()).limit(200)).all()
+    names = {u.id: u for u in db.scalars(select(User).where(User.id.in_({p.user_id for p in passes})))}
+    reqs = dict(db.execute(select(FreightRequest.freight_id, func.count(FreightRequest.id)).group_by(FreightRequest.freight_id)).all())
+    return {
+        "vehicles": [{"id": v.id, "owner": v.owner.name, "ownerEmail": v.owner.email, "type": v.type, "model": v.model,
+                      "capacityKg": v.capacity_kg, "baseCity": v.base_city, "phone": v.contact_phone,
+                      "dayRate": mad(v.day_rate_cents), "kmRate": mad(v.km_rate_cents), "status": v.status,
+                      "views": contact_views(db, v.id), "createdAt": iso(v.created_at)} for v in vehicles],
+        "freight": [{"id": f.id, "carrier": f.carrier.name, "route": f"{f.from_city} → {f.to_city}", "date": f.date,
+                     "kind": f.kind, "freeKg": f.free_kg, "price": mad(f.price_cents), "status": f.status,
+                     "vehicle": f"{f.vehicle.type} · {f.vehicle.model}", "requests": reqs.get(f.id, 0)} for f in freight],
+        "passes": [{"id": p.id, "user": names[p.user_id].name if p.user_id in names else p.user_id,
+                    "email": names[p.user_id].email if p.user_id in names else "", "company": p.company, "ice": p.ice,
+                    "activity": p.activity, "amount": mad(p.amount_cents), "startsAt": iso(p.starts_at),
+                    "endsAt": iso(p.ends_at), "active": bool(p.ends_at and p.ends_at > now())} for p in passes],
+    }
+
+
+@router.post("/vehicles/{vehicle_id}/{action}")
+def vehicle_admin_action(vehicle_id: str, action: str, data: NoteIn, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """block: hidden from the directory and its freight trips are no longer bookable; activate: listed again."""
+    v = db.get(Vehicle, vehicle_id)
+    if not v or v.status == "deleted":
+        raise HTTPException(404, "vehicle_not_found")
+    if action == "block":
+        v.status = "blocked"
+    elif action == "activate":
+        v.status = "active"
+    else:
+        raise HTTPException(404, "unknown_action")
+    audit(db, admin, "vehicle_" + action, v.id, data.note)
+    db.commit()
+    return {"ok": True}
 
 
 # ---------- Users ----------

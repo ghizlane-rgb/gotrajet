@@ -58,6 +58,10 @@ const paths = {
   pause: "M9 5v14M15 5v14",
   play: "M7 4.5v15l12.5-7.5Z",
   alert: "M12 3 2 20h20ZM12 10v4M12 17h.01",
+  truck:
+    "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14M9 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM19 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
+  phone:
+    "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z",
 };
 function icon(name, cls = "") {
   return `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.box}"/></svg>`;
@@ -670,13 +674,15 @@ function updateChrome() {
             ? Number(state.notifications.some((n) => !n.read && n.key === "newMessage"))
             : p === "requests"
               ? incomingAll().filter((r) => r.status === "awaiting").length
-              : 0;
+              : p === "logistics-mine"
+                ? lgMine().incoming.filter((r) => r.status === "pending").length
+                : 0;
         return `<a href="#${p}" class="nav-link ${active === p ? "active" : ""}" data-nav="${p}"><span class="nav-icon">${icon(i)}</span><span>${t(label)}</span>${count ? `<span class="count">${count}</span>` : ""}</a>`;
       },
     )
     .join("");
   $(".breadcrumb").innerHTML =
-    `${t(spaceOf(state.space)[4])} <span>/</span> <b id="crumb">${t({ directory: "screenDirectory", traveler: "become", detail: "tripDetails", checkout: "payment", parcel: "parcel", success: "bookingSuccess", support: "contactSupport", review: "evaluate", "space-sender": "dashboard", "space-traveler": "dashboard", trip: "myTrip", request: "requestDetail", home: "findTrip", parcels: "myShipments", ...PAGE_TITLES }[route.page] || route.page)}</b>`;
+    `${t(spaceOf(state.space)[4])} <span>/</span> <b id="crumb">${t({ directory: "screenDirectory", traveler: "become", detail: "tripDetails", checkout: "payment", parcel: "parcel", success: "bookingSuccess", support: "contactSupport", review: "evaluate", "space-sender": "dashboard", "space-traveler": "dashboard", logistics: "dashboard", trip: "myTrip", request: "requestDetail", home: "findTrip", parcels: "myShipments", ...PAGE_TITLES }[route.page] || route.page)}</b>`;
   $(".top-actions").innerHTML =
     `${spaceSwitch("compact")}<a href="#welcome" class="demo site-link">${icon("globe")}<span>${t("backToSite")}</span></a><a href="#wallet" class="balance-chip" aria-label="${esc(t("headerBalance") + " : " + money(state.balance))}" title="${esc(t("headerBalance"))}">${icon("wallet")}<span><small>${t("headerBalance")}</small><b>${money(state.balance)}</b></span></a><select class="language-select" data-language aria-label="${t("language")}">${Object.entries(
       LANGUAGES,
@@ -752,6 +758,7 @@ function siteHeader() {
     ["tools", "navTools"],
     ["routes", "navRoutes"],
     ["coverage", "navMap"],
+    ["logistics", "navLogistics"],
     ["travel", "navTravel"],
     ["safety", "navSafety"],
     ["faq", "navFaq"],
@@ -923,7 +930,7 @@ function landingTravel() {
     .map((k) => `<li>${icon("check")}${t(k)}</li>`)
     .join(
       "",
-    )}</ul>${btn(t("become") + icon("arrow", "flip"), "traveler", "")}</div><form class="calc-card reveal" id="calc-form" onsubmit="return false"><h3>${t("calcTitle")}</h3><p>${t("calcSub")}</p><label class="calc-row"><span>${t("calcParcels")}<output id="calc-parcels-out">${calc.parcels}</output></span><input type="range" min="1" max="10" step="1" value="${calc.parcels}" data-calc="parcels" aria-label="${t("calcParcels")}"></label><label class="calc-row"><span>${t("calcPrice")}<output id="calc-price-out">${money(calc.price)}</output></span><input type="range" min="20" max="300" step="5" value="${calc.price}" data-calc="price" aria-label="${t("calcPrice")}"></label><div class="calc-result"><span>${t("estimatedEarnings")}</span><strong id="calc-total" aria-live="polite">${money(calcTotal())}</strong><small>${t("earningsNote")}</small></div></form></div></section>`;
+    )}</ul>${btn(t("become") + icon("arrow", "flip"), "traveler", "")}</div><form class="calc-card reveal" id="calc-form"><h3>${t("calcTitle")}</h3><p>${t("calcSub")}</p><label class="calc-row"><span>${t("calcParcels")}<output id="calc-parcels-out">${calc.parcels}</output></span><input type="range" min="1" max="10" step="1" value="${calc.parcels}" data-calc="parcels" aria-label="${t("calcParcels")}"></label><label class="calc-row"><span>${t("calcPrice")}<output id="calc-price-out">${money(calc.price)}</output></span><input type="range" min="20" max="300" step="5" value="${calc.price}" data-calc="price" aria-label="${t("calcPrice")}"></label><div class="calc-result"><span>${t("estimatedEarnings")}</span><strong id="calc-total" aria-live="polite">${money(calcTotal())}</strong><small>${t("earningsNote")}</small></div></form></div></section>`;
 }
 function landingReviews() {
   return `<section class="site-section" id="reviews"><div class="site-container">${sectionTitle(
@@ -959,6 +966,8 @@ function siteFooter() {
       [t("propose"), "publish"],
       [t("track"), "tracking/GJ2048"],
       [t("popular"), "", "all-routes"],
+      [t("navFreight"), "freight"],
+      [t("navFleet"), "fleet"],
     ],
   )}${col("GOTRAJET", [
     [t("about"), "about"],
@@ -973,7 +982,7 @@ function siteFooter() {
   ])}</div><div class="site-foot-bottom"><span>© ${new Date().getFullYear()} GOTRAJET · ${t("madeIn")}</span><span class="site-foot-demo">${icon("shield")}${t("footDemo")}</span><button type="button" class="site-top-link" data-action="scroll-to" data-value="top">${t("backToTop")} ↑</button></div></div></footer>`;
 }
 function welcome() {
-  return `<div class="site"><div class="scroll-progress" aria-hidden="true"></div>${siteHeader()}<div class="site-main">${landingHero()}${landingHow()}${landingTools()}${landingRoutes()}${landingCoverage()}${landingWhy()}${landingTravel()}${landingSafety()}${landingReviews()}${landingFaq()}${landingCta()}</div>${siteFooter()}</div>`;
+  return `<div class="site"><div class="scroll-progress" aria-hidden="true"></div>${siteHeader()}<div class="site-main">${landingHero()}${landingHow()}${landingTools()}${landingRoutes()}${landingCoverage()}${landingWhy()}${landingLogistics()}${landingTravel()}${landingSafety()}${landingReviews()}${landingFaq()}${landingCta()}</div>${siteFooter()}</div>`;
 }
 function onboarding() {
   const k = onboardingIndex + 1;
@@ -1369,7 +1378,7 @@ function notifications() {
         ? list
             .map(
               (n) =>
-                `<button class="notification-row ${n.read ? "read" : ""}" data-action="read-notification" data-value="${esc(n.id)}"><span class="notification-icon">${icon(n.key === "newMessage" ? "chat" : ["paymentConfirmed", "subscriptionPaid", "cancelFeeRefunded"].includes(n.key) ? "wallet" : n.key === "routeAlert" ? "bell" : "box")}</span><span><b>${t(n.key)}</b><small>${esc(n.body)}</small></span>${n.read ? "" : '<i class="unread-dot"></i>'}</button>`,
+                `<button class="notification-row ${n.read ? "read" : ""}" data-action="read-notification" data-value="${esc(n.id)}"><span class="notification-icon">${icon(n.key === "newMessage" ? "chat" : ["paymentConfirmed", "subscriptionPaid", "cancelFeeRefunded"].includes(n.key) ? "wallet" : n.key === "routeAlert" ? "bell" : ["freightRequest", "freightAccepted", "freightDeclined", "freightCancelled", "contactViewed", "logisticsProActive"].includes(n.key) ? "truck" : "box")}</span><span><b>${t(n.key)}</b><small>${esc(n.body)}</small></span>${n.read ? "" : '<i class="unread-dot"></i>'}</button>`,
             )
             .join("")
         : `<div class="empty">${t("empty")}</div>`,
@@ -1828,6 +1837,15 @@ function directory() {
     ["request/RQ-A1", "requestDetail", "bell"],
     ["earnings", "earnings", "wallet"],
     ["verification", "verification", "shield"],
+    ["logistics", "logisticsSpace", "truck"],
+    ["freight", "navFreight", "route"],
+    ["freight-detail/FD1", "freight-detail", "truck"],
+    ["freight-publish", "navFreightPublish", "plus"],
+    ["fleet", "navFleet", "truck"],
+    ["vehicle/VD2", "vehicle", "truck"],
+    ["vehicle-edit", "addVehicle", "plus"],
+    ["logistics-mine", "navLogiMine", "box"],
+    ["logistics-pro", "navLogiPro", "star"],
     ["directory", "screenDirectory", "globe"],
   ];
   return (
@@ -1844,15 +1862,17 @@ function directory() {
    opening a page of the other space switches automatically.
    Bookings now wait for the traveller's acceptance.
    ===================================================================== */
-/* Spaces: [id, icon, switch label, home page, space name, space description]. shop.js adds the merchant and
+/* Spaces: [id, icon, switch label, home page, space name, space description]. logistics.js gives the pages of the
+   Logistique space; shop.js adds the merchant and
    driver spaces, with their pages (EXTRA_SPACE_PAGES), nav highlights (NAV_ALIAS) and page titles (PAGE_TITLES). */
 const SPACES = [
   ["sender", "box", "asSender", "space-sender", "senderSpace", "senderSpaceSub"],
   ["traveler", "car", "asTraveler", "space-traveler", "travelerSpace", "travelerSpaceSub"],
+  ["logistics", "truck", "asLogistics", "logistics", "logisticsSpace", "logisticsSpaceSub"], // js/logistics.js
 ];
-const EXTRA_SPACE_PAGES = {},
-  NAV_ALIAS = {},
-  PAGE_TITLES = {};
+const EXTRA_SPACE_PAGES = Object.fromEntries(LOGISTICS_PAGES.map((p) => [p, "logistics"])),
+  NAV_ALIAS = { ...LOGISTICS_ACTIVE },
+  PAGE_TITLES = { logistics: "logisticsSpace", freight: "navFreight", "freight-detail": "navFreight", "freight-publish": "navFreightPublish", fleet: "navFleet", vehicle: "navFleet", "vehicle-edit": "navLogiMine", "logistics-mine": "navLogiMine", "logistics-pro": "navLogiPro" };
 const spaceOf = (s) => SPACES.find((x) => x[0] === s) || SPACES[0];
 const SENDER_PAGES = ["space-sender", "home", "results", "detail", "checkout", "success", "send", "parcels", "parcel", "tracking", "review", "favorites", "traveler-reviews"];
 const TRAVELER_PAGES = ["space-traveler", "trips", "trip", "requests", "request", "publish", "earnings", "verification", "traveler"];
@@ -1873,6 +1893,7 @@ const SPACE_NAV = {
     ["earnings", "wallet", "earnings"],
     ["messages", "chat", "messages"],
   ],
+  logistics: LOGISTICS_NAV, // js/logistics.js
 };
 /* Traveller pricing (same defaults as backend/app/config.py; server.js replaces them with the server's values). */
 let COMMISSION = 0.1;
@@ -2573,6 +2594,16 @@ const pages = {
   request: requestPage,
   earnings: earningsPage,
   verification: verificationPage,
+  // Moving & logistics (js/logistics.js)
+  logistics: logisticsHub,
+  freight: freightPage,
+  "freight-detail": freightDetail,
+  "freight-publish": freightPublish,
+  fleet: fleetPage,
+  vehicle: vehiclePage,
+  "vehicle-edit": vehicleEdit,
+  "logistics-mine": logisticsMine,
+  "logistics-pro": logisticsPro,
 };
 const reducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -3536,6 +3567,7 @@ const actions = {
   },
 };
 const submits = {
+  "calc-form": () => {}, // earnings calculator: updates live, nothing to send (no inline handler: CSP)
   "claim-form": (form) => {
     const c = travelerCancellations().find((x) => x.id === form.dataset.id);
     if (!c || c.claimStatus !== "none") return closeModal();
@@ -3825,6 +3857,8 @@ document.addEventListener("click", (event) => {
     actions[action.dataset.action]?.(action);
   }
 });
+Object.assign(actions, LOGISTICS_ACTIONS);
+Object.assign(submits, LOGISTICS_SUBMITS);
 document.addEventListener("submit", (event) => {
   const fn = submits[event.target.id];
   if (fn) {

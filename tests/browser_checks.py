@@ -3,12 +3,13 @@ Requires the already installed Python Playwright and Chromium.
 """
 from pathlib import Path
 import json
+import os
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / 'outputs' / 'qa'
 ARTIFACTS.mkdir(parents=True, exist_ok=True)
-URL = 'http://127.0.0.1:4173'
+URL = os.getenv('GJ_URL', 'http://127.0.0.1:4173')
 errors = []
 report = {'screens': [], 'flows': [], 'overflows': []}
 
@@ -43,6 +44,10 @@ with sync_playwright() as pw:
                     route += '/MT1'
                 if screen == 'request':
                     route += '/RQ-A1'
+                if screen == 'freight-detail':
+                    route += '/FD1'
+                if screen == 'vehicle':
+                    route += '/VD2'
                 go(route)
                 report['screens'].append(f'{language}:{width}:{screen}')
                 overflow = page.evaluate('document.documentElement.scrollWidth > innerWidth + 2')
@@ -397,6 +402,42 @@ with sync_playwright() as pw:
         assert detect.evaluate('document.documentElement.dir') == ('rtl' if expected == 'ar' else 'ltr')
         ctx.close()
     report['flows'].append('First-visit language follows the browser (ar / fr / English fallback)')
+
+    # Moving & logistics: along-the-way search, paid contact, Pro pass, load request, carrier flow.
+    page.evaluate("setLanguage('fr')")
+    page.set_viewport_size({'width': 1440, 'height': 1000})
+    page.evaluate("state.balance = 300; state.logistics = undefined; persist()")
+    go('freight')
+    page.select_option('#freight-search-form [name=from]', 'Rabat')
+    page.select_option('#freight-search-form [name=to]', 'Casablanca')
+    page.click('#freight-search-form button')
+    assert page.locator('.lg-card .chip-along').count() == 1  # Tanger → Casablanca passes through Rabat
+    go('fleet')
+    page.locator('[data-action=lg-unlock]').first.click()
+    page.locator('[data-action=lg-unlock-confirm]').click()
+    assert page.evaluate('state.balance') == 285
+    assert page.locator('.lg-contact a[href^="tel:"]').count() == 1
+    go('logistics-pro')
+    page.fill('#pro-form [name=company]', 'Bazar Atlas')
+    page.click('#pro-form button.wide')
+    assert page.evaluate('lgPass().proActive') and page.evaluate('state.balance') == 86
+    go('freight-detail/FD2')
+    page.fill('#freight-request-form [name=goods]', 'Meubles de salon')
+    page.fill('#freight-request-form [name=weight]', '300')
+    page.click('#freight-request-form button.wide')
+    page.evaluate('lgDemo().sent[0].at -= 20000; persist()')
+    go('logistics-mine')
+    assert page.evaluate('lgDemo().sent[0].status') == 'accepted'
+    go('vehicle-edit')
+    page.fill('#vehicle-form [name=dayRate]', '400')
+    page.check('#vehicle-form [name=acceptProRate]')
+    page.click('#vehicle-form button.wide')
+    go('freight-publish')
+    page.select_option('#freight-publish-form [name=to]', 'Rabat')
+    page.click('[data-action=lg-use-price]')
+    page.click('#freight-publish-form button.wide')
+    assert page.evaluate("location.hash").startswith('#freight-detail/FR')
+    report['flows'].append('Logistics: empty-return search along the way, paid contact, Pro pass, load request, vehicle and trip publication')
 
     # Capture a clean first-use experience, independent of the regression data.
     page.close()

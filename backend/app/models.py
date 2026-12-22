@@ -452,3 +452,89 @@ class EcomPhoto(Base):
     content_type: Mapped[str] = mapped_column(String(40))
     uploaded_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+# ---------- Moving & logistics (new tables, so existing databases need no migration) ----------
+
+class Vehicle(Base):
+    """A carrier's truck, "Honda" (small flatbed truck) or van, listed in the logistics directory.
+    The carrier gives their direct (public) rates and agrees to a lower rate for GOTRAJET Pro members."""
+    __tablename__ = "vehicles"
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default=lambda: new_id("V", 6))
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    type: Mapped[str] = mapped_column(String(20), index=True)  # truck | honda | van
+    model: Mapped[str] = mapped_column(String(80), default="")
+    capacity_kg: Mapped[float] = mapped_column(Float)
+    volume_m3: Mapped[float | None] = mapped_column(Float, nullable=True)
+    base_city: Mapped[str] = mapped_column(String(40), index=True)
+    zones: Mapped[str] = mapped_column(String(400), default="")  # comma-separated cities; "" = all of Morocco
+    helpers: Mapped[bool] = mapped_column(Boolean, default=False)  # loading / moving help available
+    contact_name: Mapped[str] = mapped_column(String(80), default="")
+    contact_phone: Mapped[str] = mapped_column(String(30))
+    day_rate_cents: Mapped[int] = mapped_column(Integer, default=0)  # direct rate, one day in town
+    km_rate_cents: Mapped[int] = mapped_column(Integer, default=0)  # direct rate per km between cities
+    description: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="active", index=True)  # active | paused | blocked | deleted
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    owner: Mapped[User] = relationship(lazy="joined")
+
+
+class FreightTrip(Base):
+    """A trip a carrier makes anyway: an empty return, or space left in the vehicle.
+    Anyone can ask to load goods on it, for less than hiring a vehicle for the job."""
+    __tablename__ = "freight_trips"
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default=lambda: new_id("FR", 6))
+    carrier_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    vehicle_id: Mapped[str] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20), default="empty")  # empty (empty return) | partial (space left)
+    from_city: Mapped[str] = mapped_column(String(40), index=True)
+    to_city: Mapped[str] = mapped_column(String(40), index=True)
+    date: Mapped[str] = mapped_column(String(10), index=True)  # YYYY-MM-DD
+    time: Mapped[str] = mapped_column(String(5), default="08:00")
+    flex_days: Mapped[int] = mapped_column(Integer, default=0)  # can leave up to N days later
+    free_kg: Mapped[float] = mapped_column(Float)
+    free_m3: Mapped[float | None] = mapped_column(Float, nullable=True)
+    price_cents: Mapped[int] = mapped_column(Integer)  # asking price for all the free space (negotiable)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="open", index=True)  # open | full | completed | cancelled
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    carrier: Mapped[User] = relationship(lazy="joined")
+    vehicle: Mapped[Vehicle] = relationship(lazy="joined")
+
+
+class FreightRequest(Base):
+    """A customer asks to load goods on a freight trip. Phone numbers are exchanged once the carrier accepts."""
+    __tablename__ = "freight_requests"
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default=lambda: new_id("FQ", 6))
+    freight_id: Mapped[str] = mapped_column(ForeignKey("freight_trips.id", ondelete="CASCADE"), index=True)
+    client_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    goods: Mapped[str] = mapped_column(String(200))
+    weight_kg: Mapped[float] = mapped_column(Float)
+    volume_m3: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pickup: Mapped[str] = mapped_column(String(200), default="")
+    dropoff: Mapped[str] = mapped_column(String(200), default="")
+    offer_cents: Mapped[int] = mapped_column(Integer)
+    message: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)  # pending | accepted | declined | cancelled
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    freight: Mapped[FreightTrip] = relationship(lazy="joined")
+    client: Mapped[User] = relationship(lazy="joined")
+
+
+class LogisticsPass(Base):
+    """Paid access to the directory's contacts for companies and merchants:
+    kind 'pro' = monthly pass (all contacts + Pro rates), 'contact' = one carrier's contact,
+    'view' = a contact opened with an active pass (free, counted for the carrier)."""
+    __tablename__ = "logistics_passes"
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default=lambda: new_id("LP"))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # pro | contact | view
+    vehicle_id: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    company: Mapped[str] = mapped_column(String(120), default="")
+    ice: Mapped[str] = mapped_column(String(20), default="")  # Moroccan company identifier (optional)
+    activity: Mapped[str] = mapped_column(String(20), default="")  # company | merchant
+    amount_cents: Mapped[int] = mapped_column(Integer, default=0)
+    starts_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)

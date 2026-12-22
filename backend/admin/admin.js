@@ -12,6 +12,8 @@ const LABELS = {
   released: "Versé au voyageur", refunded: "Remboursé", id: "Pièce d’identité", photo: "Selfie",
   license: "Permis", vehicle: "Carte grise", refund_sender: "Remboursement expéditeur",
   release_traveler: "Paiement voyageur", bank: "Virement", cash: "Espèces",
+  truck: "Camion", honda: "Honda", van: "Utilitaire", paused: "Masqué", blocked: "Bloqué", full: "Complet",
+  completed: "Terminé", empty: "Retour à vide", partial: "Place disponible", company: "Entreprise", merchant: "Commerçant",
 };
 let tab = "overview";
 let stats = {};
@@ -125,6 +127,8 @@ const VIEWS = {
       k(s.pendingDocs, "Documents à vérifier"), k(s.openDisputes, "Litiges ouverts"),
       k(`${s.requestedPayouts} · ${mad(s.requestedPayoutsAmount)}`, "Retraits à payer"),
       k(s.pendingCash, "Recharges espèces en attente"), k(s.openTickets, "Tickets support ouverts"),
+      k(s.vehicles, "Véhicules dans l’annuaire"), k(s.openFreight, "Retours à vide ouverts"),
+      k(s.activePro, "Comptes Pro actifs"), k(mad(s.logisticsRevenue), "Revenu logistique"),
     ].join("")}</div>`;
   },
   async ecom() {
@@ -197,6 +201,16 @@ const VIEWS = {
       table(["Colis", "Trajet", "Expéditeur → Voyageur", "Prix", "Statut", "Argent"], parcels.map((p) =>
         `<tr><td><b>#${esc(p.id)}</b><small>${esc(p.content)} · ${esc(p.weight)} kg</small><small>${when(p.createdAt)}</small></td><td>${esc(p.from)} → ${esc(p.to)}<small>${esc(p.date)} ${esc(p.time)}</small></td><td>${esc(p.senderName)} → ${esc(p.travelerName)}<small>Destinataire : ${esc(p.recipient)} ${esc(p.recipientPhone)}</small></td><td>${mad(p.price)}<small>${esc(p.payment)}${p.insurance ? " · assuré" : ""}</small></td><td>${badge(p.rawStatus)}${p.dispute ? `<small>Litige : ${esc(LABELS[p.dispute.status])}</small>` : ""}</td><td>${badge(p.escrow)}</td></tr>`), "Aucun colis.");
   },
+  async logistics() {
+    const { vehicles, freight, passes } = await api("/api/admin/logistics");
+    return `<h2>Déménagement & logistique</h2><p class="muted">Annuaire des transporteurs (contacts payants pour les entreprises et commerçants) et retours à vide. Bloquer un véhicule le retire de l’annuaire et rend ses trajets indisponibles.</p>` +
+      `<h3>Véhicules</h3>` + table(["Véhicule", "Transporteur", "Base", "Tarifs directs", "Contacts vus", "Statut", "Actions"], vehicles.map((v) =>
+        `<tr><td><b>${esc(LABELS[v.type] || v.type)}</b><small>${esc(v.model)} · ${esc(v.capacityKg)} kg</small></td><td>${esc(v.owner)}<small>${esc(v.ownerEmail)}</small><small>${esc(v.phone)}</small></td><td>${esc(v.baseCity)}</td><td>${mad(v.dayRate)} / jour<small>${mad(v.kmRate)} / km</small></td><td>${esc(v.views)}</td><td>${badge(v.status)}</td><td class="actions">${v.status === "blocked" ? act("Débloquer", "vehicle-activate", v.id, "ok") : act("Bloquer", "vehicle-block", v.id, "danger")}</td></tr>`), "Aucun véhicule.") +
+      `<h3>Retours à vide</h3>` + table(["Trajet", "Transporteur", "Véhicule", "Place", "Prix", "Demandes", "Statut"], freight.map((f) =>
+        `<tr><td><b>${esc(f.route)}</b><small>${esc(f.date)}</small></td><td>${esc(f.carrier)}</td><td>${esc(f.vehicle)}<small>${esc(LABELS[f.kind] || f.kind)}</small></td><td>${esc(f.freeKg)} kg</td><td>${mad(f.price)}</td><td>${esc(f.requests)}</td><td>${badge(f.status)}</td></tr>`), "Aucun trajet.") +
+      `<h3>Accès GOTRAJET Pro</h3>` + table(["Client", "Entreprise", "ICE", "Montant", "Période", "Statut"], passes.map((p) =>
+        `<tr><td>${esc(p.user)}<small>${esc(p.email)}</small></td><td><b>${esc(p.company)}</b><small>${esc(LABELS[p.activity] || p.activity)}</small></td><td>${esc(p.ice) || "—"}</td><td>${mad(p.amount)}</td><td>${when(p.startsAt)}<small>→ ${when(p.endsAt)}</small></td><td>${badge(p.active ? "active" : "expired")}</td></tr>`), "Aucun accès Pro.");
+  },
   async users() {
     const q = VIEWS.userQuery || "";
     const { users } = await api("/api/admin/users?q=" + encodeURIComponent(q));
@@ -250,6 +264,8 @@ const ACTIONS = {
   "payout-reject": (b) => withNote("Motif du refus :", (note) => post(`/api/admin/payouts/${b.dataset.id}/reject`, { note }, "Retrait refusé, solde recrédité")),
   "user-suspend": (b) => withNote("Motif de la suspension :", (note) => post(`/api/admin/users/${b.dataset.id}/suspend`, { note }, "Compte suspendu")),
   "user-activate": (b) => post(`/api/admin/users/${b.dataset.id}/activate`, {}, "Compte réactivé"),
+  "vehicle-block": (b) => withNote("Motif du blocage :", (note) => post(`/api/admin/vehicles/${b.dataset.id}/block`, { note }, "Véhicule bloqué")),
+  "vehicle-activate": (b) => post(`/api/admin/vehicles/${b.dataset.id}/activate`, {}, "Véhicule débloqué"),
   "ticket-close": (b) => post(`/api/admin/tickets/${b.dataset.id}/close`, {}, "Ticket fermé"),
   "ecom-remove": (b) => withNote("Motif du retrait (envoyé au client) :", (note) => post(`/api/admin/ecom/requests/${b.dataset.id}/remove`, { note }, "Demande retirée")),
   "setting-reset": (b) => post("/api/admin/ecom/settings", { values: { [b.dataset.id]: null } }, "Valeur par défaut rétablie"),

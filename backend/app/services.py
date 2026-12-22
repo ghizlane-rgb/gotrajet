@@ -266,6 +266,9 @@ SMS_TEXT = {
     "onRoad": "GOTRAJET : votre colis {body} est pris en charge et en route.",
     "delivered": "GOTRAJET : colis {body} livré. Merci !",
     "paymentConfirmed": "GOTRAJET : recharge confirmée, {body}.",
+    "freightRequest": "GOTRAJET Logistique : nouvelle demande de chargement {body}.",
+    "freightAccepted": "GOTRAJET Logistique : votre chargement est accepté, {body}.",
+    "freightDeclined": "GOTRAJET Logistique : votre demande de chargement {body} n'a pas été retenue.",
 }
 
 
@@ -420,6 +423,7 @@ LEDGER_KEY = {
     # local e-commerce delivery (routers/shop.py)
     "shop_fee": "shopFeeTx", "shop_refund": "shopRefundTx", "shop_payout": "shopPayoutTx",
     "guarantee_lock": "guaranteeLockTx", "guarantee_release": "guaranteeReleaseTx", "cod_collected": "codCollectedTx",
+    "logistics_pro": "logisticsProFee", "logistics_contact": "contactUnlockFee",
 }
 
 

@@ -50,6 +50,7 @@ gotrajet/
 │   │   └── site.css           public website, maps, motion, video, brand colours
 │   ├── js/
 │   │   ├── i18n.js            all texts in FR / EN / AR + language detection
+│   │   ├── logistics.js       moving & logistics space (empty returns, directory, Pro)
 │   │   └── app.js             data, routes, screens, public site, maps, events
 │   └── assets/                optimised images (WebP), fonts (WOFF2), icons,
 │       └── video/             hero background video (WebM + MP4, desktop + phone)
@@ -111,6 +112,14 @@ Built from the *GOTRAJET E-COM — cahier de proposition fonctionnelle*. The cli
 - **Admin**: tab **E-COM** with the steering indicators split Local/National, and the cap settings.
 
 Details, rules and API: [docs/change.md](docs/change.md).
+
+## Déménagement & logistique
+
+A new space, **Logistique** (switch in the side menu), for moving house and shipping goods:
+
+- **Retours à vide** (`#freight`): carriers declare trips they make anyway (empty return, or space left in the vehicle). Customers ask to load goods and pay far less than hiring a vehicle; phone numbers are exchanged once the carrier accepts.
+- **Annuaire des transporteurs** (`#fleet`): trucks, "Honda" small trucks and vans with their direct and Pro rates. Browsing is free, contacts are paid: **GOTRAJET Pro** for companies and merchants (199 MAD / 30 days, every contact + at least 10 % below the carrier's direct rate) or 15 MAD per contact.
+- Carriers manage vehicles, trips and requests in `#logistics-mine`. Details: [docs/change.md](docs/change.md).
 
 ## Screens and behavior
 

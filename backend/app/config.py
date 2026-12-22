@@ -91,7 +91,13 @@ class Settings:
         # Price-cap coefficient per parcel category (§8). Editable from the admin panel like the values above.
         self.ecom_categories = {"documents": 0.8, "small": 1.0, "medium": 1.3, "large": 1.7, "fragile": 1.4,
                                 "goods": 2.0, "pallet": 3.0}  # goods and pallet: commercial (B2B) requests
-        self.cash_ttl_hours =int(os.getenv("CASH_TOPUP_TTL_HOURS", "48"))
+        self.cash_ttl_hours = int(os.getenv("CASH_TOPUP_TTL_HOURS", "48"))
+        # Moving & logistics: companies and merchants pay for the directory's contacts (monthly Pro pass,
+        # or one contact at a time); carriers agree to give Pro members a lower rate than their direct rate.
+        self.logistics_pro_monthly_cents = int(float(os.getenv("LOGISTICS_PRO_MONTHLY_MAD", "199")) * 100)
+        self.logistics_contact_fee_cents = int(float(os.getenv("LOGISTICS_CONTACT_FEE_MAD", "15")) * 100)
+        self.logistics_pro_discount = float(os.getenv("LOGISTICS_PRO_DISCOUNT", "0.10"))
+        self.logistics_pro_days = int(os.getenv("LOGISTICS_PRO_DAYS", "30"))
         self.require_verified_traveler = _bool("REQUIRE_VERIFIED_TRAVELER", True)
         self.payment_mode = os.getenv("PAYMENT_MODE", "sandbox")
         if self.is_prod and self.payment_mode == "sandbox":

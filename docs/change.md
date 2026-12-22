@@ -1,5 +1,26 @@
 # GOTRAJET — Changes
 
+## 22 December 2026 — Moving & logistics (Déménagement & logistique)
+
+A new space, **Logistique**, next to the other spaces (side menu switch, top bar on phones). It works in the local demo and with the real backend.
+
+| Part | What it does |
+| --- | --- |
+| Empty returns (`#freight`) | A carrier declares a trip they make anyway: an **empty return** (coming back from a city, or driving empty to one) or a vehicle with **space left**. Anyone searches by cities, date (with the carrier's flexibility of ± days) and vehicle type. Longer trips that pass through both cities are found too ("On the way"). Each card shows the price for all the free space next to an estimate of a dedicated hire on that route (trip + the vehicle's way back, by vehicle type), and the saving. The carrier's trip is already paid for, so the customer pays less and every load is extra income for the carrier. |
+| Load requests | The customer describes the goods (checked for prohibited items), weight, volume, pickup and drop-off and offers a price. The carrier accepts or declines; **phone numbers are exchanged only once the carrier accepts** (call or WhatsApp). The carrier can mark a trip full, reopen it, finish it or cancel it (open requests are declined and customers told). Payment for the transport is agreed between them. |
+| Directory (`#fleet`) | Trucks, "Honda" small trucks and vans: payload, volume, home city, cities served, loading help, the carrier's **direct rates** (per day in town, per km) and the **GOTRAJET Pro rate**. Filter by type and city. Browsing is free; **contacts are paid**. |
+| GOTRAJET Pro (`#logistics-pro`) | For companies and merchants (company name, activity, optional ICE): 199 MAD for 30 days, taken from the wallet. Every contact is open, and carriers agree to give Pro members at least 10 % less than their direct rate (they must accept this to be listed). Without Pro, one contact costs 15 MAD. Renewing early adds 30 days. Carriers see how many customers opened their contact. |
+| Carriers (`#vehicle-edit`, `#freight-publish`, `#logistics-mine`) | Add / edit / hide / delete vehicles, declare trips with a suggested price (35–60 % of the dedicated-hire estimate), answer requests. Listing a vehicle or declaring a trip requires a verified account (phone + ID + selfie), like publishing a parcel trip. Free for carriers. |
+| Public website | New section "Déménagement & logistique" (`#logistics` in the header menu), footer links. |
+| Admin | New **Logistique** tab: vehicles (block / unblock: hidden from the directory, trips no longer bookable), empty returns with their number of requests, Pro accesses. Four new figures on the overview (vehicles, open returns, active Pro accounts, logistics revenue). |
+
+**API:** `GET /api/logistics/config`, `GET /api/logistics/freight` (`from`, `to`, `date`, `type`), `GET /api/logistics/freight/{id}`, `POST /api/logistics/freight`, `POST /api/logistics/freight/{id}/requests`, `POST /api/logistics/freight/{id}/full|reopen|complete|cancel`, `POST /api/logistics/requests/{id}/accept|decline|cancel`, `GET /api/logistics/vehicles` (`type`, `city`), `GET /api/logistics/vehicles/{id}`, `POST /api/logistics/vehicles`, `PUT /api/logistics/vehicles/{id}`, `POST /api/logistics/vehicles/{id}/pause|activate|delete|unlock`, `POST /api/logistics/pro`, `GET /api/me/logistics`, `GET /api/admin/logistics`, `POST /api/admin/vehicles/{id}/block|activate`. New tables `vehicles`, `freight_trips`, `freight_requests`, `logistics_passes` (created automatically; existing databases need no migration). Dev test data: three vehicles and two empty returns for the test carriers (also added to an existing dev database).
+**Settings:** `LOGISTICS_PRO_MONTHLY_MAD` (199), `LOGISTICS_CONTACT_FEE_MAD` (15), `LOGISTICS_PRO_DISCOUNT` (0.10), `LOGISTICS_PRO_DAYS` (30).
+**Files:** `backend/app/routers/logistics.py`, `dist/js/logistics.js`, `dist/css/logistics.css`; wiring in `dist/js/app.js`, `dist/js/server.js`, `dist/index.html`, admin panel.
+**Tests:** `backend/tests/test_logistics.py` (3 tests); a logistics flow and the new screens in `tests/browser_checks.py` (its address can now be set with `GJ_URL`).
+**Also fixed:** the earnings calculator form used an inline `onsubmit`, refused by the server's Content Security Policy (reported by `tests/server_e2e.py`); it is now handled like the other forms. A browser check read the menu just before it was redrawn; it now waits for it.
+**Not yet:** online payment of the transport itself through GOTRAJET (escrow, as for parcels) and reviews of carriers after a move; the dedicated-hire estimate uses approximate market rates per km.
+
 ## 19 December 2026 — Forgotten password: new password by e-mail (Gmail)
 
 Someone who forgot their password can now get back into their account through their e-mail (Gmail or any other address).

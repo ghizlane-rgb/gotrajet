@@ -1226,5 +1226,7 @@
     if (COURIER_PAGES.includes(page)) later(loadCourier());
     if (page === "suivi" && route.param) later(loadTrack(route.param));
   }, 3000);
-  window.GJShop = { SV, demo, ops, P, CITY_POINTS, legFees, kmBetween, courierData }; // courierData: read by ecom.js (driver missions); handy in the console and in tests
+  /* business.js (bulk import, recipients, invoices…) creates orders and prefills the form with these. */
+  const prefillOrder = (d) => (orderDraft = { clientName: "", clientPhone: "", clientAddress: "", toCity: merchantData().shop?.city || CITIES[0], content: "", value: "", cod: "", mode: "instant", urgent: false, ...d });
+  window.GJShop = { SV, demo, ops, P, CITY_POINTS, legFees, kmBetween, courierData, merchantData, stageOf, demoCandidates, prefillOrder, VEHICLES }; // courierData: read by ecom.js (driver missions); handy in the console and in tests
 })();

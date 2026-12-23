@@ -1,0 +1,316 @@
+/* GOTRAJET — business tools of the merchant space (js/business.js): import, recipients, group map, invoices,
+   reports, returns. Same colours, cards and tables as the rest of the app. */
+
+/* ---------- Figures and tools on the dashboard ---------- */
+.biz-kpis {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.biz-kpis .kpi small em {
+  display: block;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--muted);
+}
+.biz-money {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.biz-tools .kpi-grid {
+  margin-bottom: 16px;
+}
+.biz-tools-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.biz-bar,
+.biz-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.biz-head-actions {
+  margin: 0;
+}
+
+/* ---------- Import ---------- */
+.biz-drop {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: clamp(24px, 5vh, 44px) 16px;
+  margin-bottom: 18px;
+  border: 2px dashed #b9cbdb;
+  border-radius: 16px;
+  background: var(--bg);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.biz-drop:hover,
+.biz-drop.is-over,
+.biz-drop:focus-within {
+  border-color: var(--orange);
+  background: #fff6ec;
+}
+.biz-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--orange);
+}
+.biz-drop-icon .ico {
+  width: 26px;
+  height: 26px;
+}
+.biz-drop small {
+  color: var(--muted);
+}
+.biz-bad {
+  background: #fff5f5;
+}
+.biz-errors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.biz-errors .badge {
+  white-space: normal;
+}
+.biz-create {
+  align-items: center;
+  margin-top: 16px;
+}
+.biz-result {
+  margin-bottom: 10px;
+}
+.data-table .block,
+.biz-recipient .block,
+.biz-pick .block {
+  display: block;
+}
+
+/* ---------- Recipients ---------- */
+.biz-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.biz-search > .ico {
+  position: absolute;
+  inset-inline-start: 14px;
+  color: var(--muted);
+}
+.biz-search input {
+  padding-inline-start: 40px;
+}
+.biz-recipients {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.biz-recipient {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.biz-recipient .chip {
+  vertical-align: middle;
+  min-height: 22px;
+}
+.biz-recipient-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.biz-local {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.biz-pick-list {
+  display: grid;
+  gap: 8px;
+  max-height: min(60vh, 460px);
+  overflow-y: auto;
+}
+.biz-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+.biz-pick:hover,
+.biz-pick:focus-visible {
+  border-color: var(--orange);
+}
+
+/* ---------- Group map ---------- */
+.biz-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.biz-map {
+  margin: 0;
+}
+.biz-map svg {
+  direction: ltr; /* label sides are computed left to right, in every language */
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(70vh, 620px);
+  background: linear-gradient(160deg, #eef5fb, #f7fafc);
+  border-radius: 14px;
+}
+.biz-road {
+  stroke: #c5d5e4;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.biz-city circle {
+  fill: #0b3052;
+}
+.biz-city text {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #5b6b7d;
+}
+.biz-mark circle {
+  stroke: #fff;
+  stroke-width: 3;
+  fill: var(--tone, #ff8616);
+  opacity: 0.92;
+}
+.biz-mark text {
+  font-size: 13px;
+  font-weight: 800;
+  fill: #fff;
+  pointer-events: none;
+}
+.biz-mark:hover circle,
+.biz-mark:focus-visible circle {
+  stroke: #0b3052;
+}
+.tone-pending,
+.tone-awaiting {
+  --tone: #e07000;
+}
+.tone-accepted {
+  --tone: #1762a1;
+}
+.tone-transit {
+  --tone: #0b3052;
+}
+.tone-delivered {
+  --tone: #19876c;
+}
+.biz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.biz-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.biz-legend-item i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.biz-places {
+  display: grid;
+  gap: 16px;
+  max-height: min(78vh, 760px);
+  overflow-y: auto;
+}
+.biz-place h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.biz-place {
+  scroll-margin-top: 90px;
+}
+.biz-place:target h3 {
+  color: var(--orange-text);
+}
+
+/* ---------- Invoices, returns ---------- */
+.biz-dl {
+  padding: 8px 12px;
+}
+.biz-return-panel .section-heading {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+body.dark .biz-drop,
+body.dark .biz-pick {
+  background: var(--surface, #172a3c);
+}
+body.dark .biz-bad {
+  background: #3a1f24;
+}
+body.dark .biz-map svg {
+  background: linear-gradient(160deg, #102438, #15293d);
+}
+body.dark .biz-city text {
+  fill: #b9cbdb;
+}
+body.dark .biz-city circle {
+  fill: #dae7f2;
+}
+
+@media (max-width: 1180px) {
+  .biz-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .biz-map-layout {
+    grid-template-columns: 1fr;
+  }
+  .biz-places {
+    max-height: none;
+  }
+}
+@media (max-width: 640px) {
+  .biz-kpis,
+  .biz-money,
+  .biz-tools-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .biz-bar > *,
+  .biz-head-actions > * {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

@@ -51,7 +51,9 @@
       if (!c) issues.push(["offscreen-x", sel(el), Math.round(Math.max(r.right - W, -r.left))]);
     }
     const p = el.parentElement;
-    if (p && p !== document.body && !["absolute", "fixed"].includes(s.position) && !el.matches(".sr-only,.visually-hidden")) {
+    // (a deliberate small shift with transform, e.g. the highlighted "next departure" row, is not a layout overflow)
+    const shifted = s.transform !== "none" && Math.max(r.right - p?.getBoundingClientRect().right, 0) <= 6;
+    if (p && p !== document.body && !shifted && !["absolute", "fixed"].includes(s.position) && !el.matches(".sr-only,.visually-hidden")) {
       const pr = p.getBoundingClientRect(), ps = cs(p);
       const out = Math.max(r.right - pr.right, pr.left - r.left);
       if (out > 2 && ps.overflowX === "visible" && ps.display !== "contents" && pr.width > 0) issues.push(["sticks-out", sel(el), Math.round(out)]);
@@ -113,6 +115,21 @@
         issues.push(["text-overlap", key, Math.round(Math.min(ix, iy))]);
       }
     }
+  // text running out of its own link, button, tab or chip sideways (it then touches or covers its neighbour)
+  const spillSeen = new Set();
+  for (const bx of vb) {
+    const box = bx.el.closest("a,button,label,.chip,.nav-link");
+    if (!box || !root.contains(box)) continue;
+    const s = cs(box);
+    if (s.overflowX !== "visible" || s.display === "inline") continue;
+    const br = box.getBoundingClientRect(), r = bx.raw;
+    const out = Math.max(br.left - r.left, r.right - br.right);
+    const key = sel(box);
+    if (out > 2 && !spillSeen.has(key)) {
+      spillSeen.add(key);
+      issues.push(["text-spill", key, Math.round(out)]);
+    }
+  }
   // text partly cut by an ancestor that hides its overflow (entirely hidden text is a deliberate carousel / collapse)
   const cutSeen = new Set();
   for (const bx of boxes) {
@@ -134,8 +151,17 @@
       }
     }
   }
-  // tiny vertical scroll: page a few pixels taller than the screen (usually 100vh + margins)
+  // Vertical scroll made of blank space: the page scrolls, yet the page body ends with more empty space than its
+  // bottom padding (a stray margin, a fixed min-height...). A page whose content is simply longer scrolls normally.
   const extra = document.documentElement.scrollHeight - H;
-  if (extra > 0 && extra < 40) issues.push(["tiny-vscroll", "document", extra]);
+  const m = document.querySelector("#main");
+  if (extra > 0 && m) {
+    const kids = [...m.children].filter((k) => vis(k) && !["absolute", "fixed"].includes(cs(k).position));
+    if (kids.length) {
+      const contentBottom = Math.max(...kids.map((k) => k.getBoundingClientRect().bottom));
+      const blank = m.getBoundingClientRect().bottom - parseFloat(cs(m).paddingBottom) - contentBottom;
+      if (blank > 4) issues.push(["blank-vscroll", "main", Math.round(Math.min(extra, blank))]);
+    }
+  }
   return issues;
 };

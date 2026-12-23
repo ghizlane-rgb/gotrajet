@@ -307,3 +307,132 @@
     height: auto;
   }
 }
+
+/* ---------- 10. No scroll made of blank space ---------- */
+/* Pages a few pixels taller than a short window were so because of empty space at the end (last card's margin,
+   page padding, footer padding), not content: the last block ends on the page padding, which is tighter when
+   the window is short */
+#main > :last-child {
+  margin-bottom: 0;
+}
+@media (min-width: 801px) and (max-height: 820px) {
+  body:not(.auth-view) main {
+    padding-bottom: 16px;
+  }
+  .shell > footer {
+    padding-block: 12px;
+  }
+}
+
+/* ---------- 11. E-COM feed filters on narrow phones ---------- */
+/* The date field kept its built-in width and stuck out of its column at 360px */
+.ec-feed-filters > * {
+  min-width: 0;
+}
+.ec-feed-filters input,
+.ec-feed-filters select {
+  min-width: 0;
+  width: 100%;
+}
+
+/* ---------- 12. Driver cards on narrow phones ---------- */
+/* A long status chip ("Busy · free in 40 min") would not wrap and ran into the distance column at 360px */
+@media (max-width: 640px) {
+  .cand-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cand-main .chip {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
+/* ---------- 13. Side menu height (Arabic and short windows) ---------- */
+/* The icon box took the Arabic font's 44px line box, so every Arabic menu link was 65px tall instead of 47px.
+   The box keeps the 28px it has in French and English. */
+.sidebar .nav-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  line-height: 1;
+}
+html[lang="ar"] .sidebar .nav-link > span:not(.nav-icon):not(.count),
+html[lang="ar"] .sidebar .nav-link .count,
+html[lang="ar"] .sidebar .support,
+html[lang="ar"] .sidebar .user {
+  line-height: 1.4;
+}
+
+/* Short windows (1366x768 or 1920x1080 with display scaling): every gap of the menu shrinks with the height,
+   so the links, help and profile fit without scrolling the menu. If a window is shorter still, only the link
+   list scrolls: the logo, the space switch, help and the profile stay in view. */
+@media (min-width: 801px) and (max-height: 820px) {
+  .sidebar {
+    padding-block: clamp(10px, 2.2vh, 18px);
+  }
+  .sidebar .workspace {
+    margin-block: clamp(8px, 1.6vh, 14px) clamp(6px, 1.2vh, 10px);
+  }
+  .sidebar nav {
+    gap: clamp(1px, 0.5vh - 1px, 4px);
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .sidebar .nav-link {
+    padding-block: clamp(5px, 2.4vh - 7px, 12px);
+  }
+  .sidebar .nav-icon {
+    min-height: 22px;
+  }
+  .sidebar .support {
+    padding-block: clamp(5px, 1.2vh, 12px);
+  }
+  .sidebar .user {
+    padding-top: clamp(8px, 1.4vh, 14px);
+  }
+}
+
+/* ---------- 14. Progress steppers with any number of steps ---------- */
+/* The stepper was a 4-column grid: the city-to-city shop delivery has 5 steps, so "Delivered" wrapped onto
+   a second row with its connecting line pointing out of the card. One column per step, however many. */
+.stepper {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.stepper li b {
+  overflow-wrap: break-word;
+}
+
+/* ---------- 15. Phone tab bar ---------- */
+/* With six or seven tabs at 360-390px, long words ("transporteurs", "portefeuille", "Messages") ran out of
+   their tab into the next one and "E-COM" broke at its hyphen. Each tab is now at least as wide as its
+   longest word: the side padding moves into the gap between labels and the label size follows the screen
+   (10px at 360px, 10.5px from 375px as before). Labels still wrap between words, two lines at most. */
+@media (max-width: 560px) {
+  .sidebar nav {
+    padding-inline: 2px;
+  }
+  .sidebar .nav-link {
+    padding-inline: 1px;
+    min-width: min-content;
+  }
+  .sidebar .nav-link > span:not(.nav-icon) {
+    font-size: clamp(9.5px, 2.8vw, 10.5px);
+  }
+  .sidebar .nav-link[data-nav^="ecom"] > span:not(.nav-icon) {
+    white-space: nowrap;
+  }
+}
+
+/* ---------- 16. Courier vehicle choice on narrow phones ---------- */
+/* "Motorbike" ran 9px past its option at 360px: the inner padding and gap follow the screen width
+   (17px / 12px as before from ~570px). */
+.so-vehicles .payment-option {
+  min-width: 0;
+  padding-inline: clamp(10px, 3vw, 17px);
+  gap: clamp(8px, 2.5vw, 12px);
+}

@@ -1,9 +1,10 @@
-"""Responsive audit: every page of the app at laptop sizes (incl. Windows scaling at 125/150 %), a tablet and a
-phone, in French, English and Arabic. For each screen it measures (tests/responsive_audit.js): sideways scroll,
-elements off screen, text cut by a box that hides its overflow, overlapping text, unreachable fixed panels.
+"""Responsive audit: every page of the app at laptop sizes (incl. Windows scaling at 125/150 %, also at the real
+device pixel ratio), a tablet and two phones, in French, English and Arabic. For each screen it measures (tests/responsive_audit.js): sideways scroll,
+elements off screen, text cut by a box that hides its overflow, overlapping text, text running out of its button, tab or chip,
+unreachable fixed panels.
 Run the static server first (python -m http.server 4173 --bind 127.0.0.1 --directory dist), then
     python tests/responsive_checks.py [report.json] [quick]      (GJ_URL sets another address)
-Exits with 1 when a blocking issue is found. A few pixels of scroll on a long page are reported, not blocking."""
+Exits with 1 when a blocking issue is found, including a page that scrolls only because of empty space."""
 import json, os, sys, time
 from collections import defaultdict
 from pathlib import Path
@@ -26,10 +27,14 @@ LAPTOPS = [
     (1920, 950),   # 1920x1080
     (2560, 1300),  # 1440p / large
 ]
-PHONES = [(390, 844), (768, 1024)]
+PHONES = [(360, 780), (390, 844), (768, 1024)]
+# Windows display scaling for real: same CSS size, device pixel ratio 1.25 / 1.5 (fonts and borders rasterised as on
+# a 1920x1080 laptop at 125 % and 150 %)
+SCALED = [(1536, 730, 1.25), (1280, 600, 1.5), (1093, 560, 1.25)]
 LANG_SIZES = {"fr": LAPTOPS + PHONES, "en": [(1280, 600), (1366, 650), (1920, 950)], "ar": [(1093, 560), (1366, 650), (1920, 950)]}
 if QUICK:
     LANG_SIZES = {"fr": [(1093, 560), (1280, 600), (1366, 650), (1920, 950), (2560, 1300)]}
+    SCALED = [(1280, 600, 1.5)]
 
 
 def main():
@@ -61,12 +66,21 @@ def main():
                         samples[pk] = l
         routes = keys + sorted(samples.values())
         print(len(keys), "pages,", len(samples), "with parameters:", sorted(samples.values()), flush=True)
-        for lang, sizes in LANG_SIZES.items():
+        runs = [(lang, w, h, 1) for lang, sizes in LANG_SIZES.items() for (w, h) in sizes] + [("fr", w, h, d) for (w, h, d) in SCALED]
+        for lang, w, h, dpr in runs:
+            if dpr != 1:  # a new browser context at this pixel ratio
+                ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr, reduced_motion="reduce")
+                page = ctx.new_page()
+                page.route("https://**/*", lambda r: r.abort())
+                page.on("pageerror", lambda e: errors.append(cur["r"] + ": " + str(e)))
+                page.goto(BASE + "#welcome")
+                page.wait_for_function("() => typeof pages !== 'undefined' && pages['space-shop'] && pages['ecom'] && pages['logistics']")
             page.evaluate("(l) => setLanguage(l)", lang)
-            for (w, h) in sizes:
+            if True:
                 page.set_viewport_size({"width": w, "height": h})
+                tag = f"{lang}:{w}x{h}" + (f"@{dpr}x" if dpr != 1 else "")
                 for r in routes:
-                    cur["r"] = f"{lang}:{w}x{h}:{r}"
+                    cur["r"] = f"{tag}:{r}"
                     page.evaluate("(r) => { go(r); }", r)
                     page.wait_for_timeout(60)
                     page.evaluate("() => window.scrollTo(0, 0)")
@@ -79,8 +93,8 @@ def main():
                         a["n"] += 1
                         a["max"] = max(a["max"], amount or 0)
                         if len(a["where"]) < 400:
-                            a["where"].append(f"{lang}:{w}x{h}:{r}")
-                print(lang, w, h, "done", round(time.time() - t0), "s", flush=True)
+                            a["where"].append(f"{tag}:{r}")
+                print(tag, "done", round(time.time() - t0), "s", flush=True)
         b.close()
     rows = sorted(({"kind": k, "sel": s, **v} for (k, s), v in agg.items()), key=lambda x: (x["kind"], -x["n"]))
     Path(OUT).write_text(json.dumps({"errors": errors[:60], "issues": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -90,7 +104,7 @@ def main():
     print(dict(cnt), "errors:", len(errors))
     # Blocking: sideways scroll, content off screen or cut, overlapping text, unreachable panels, JS errors.
     # The highlighted "next departures" row is shifted on purpose (sticks-out of 4px).
-    blocking = [r for r in rows if r["kind"] in ("doc-overflow-x", "offscreen-x", "text-cut", "text-overlap", "fixed-cut", "fixed-unscrollable")]
+    blocking = [r for r in rows if r["kind"] in ("doc-overflow-x", "offscreen-x", "text-cut", "text-overlap", "text-spill", "fixed-cut", "fixed-unscrollable", "blank-vscroll")]
     for r in blocking:
         print("BLOCKING", r["kind"], r["n"], r["sel"][:140], "|", " ".join(r["where"][:4]))
     sys.exit(1 if blocking or errors else 0)

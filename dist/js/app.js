@@ -697,7 +697,8 @@ function updateChrome() {
       .map((k) => `<option value="${k}" ${language === k ? "selected" : ""}>${k.toUpperCase()}</option>`)
       .join("")}</select><button data-go="notifications" aria-label="${t("notifications")}" class="icon-button">${icon("bell")}${state.notifications.some((n) => !n.read) ? "<i></i>" : ""}</button><button data-go="profile" class="avatar small" aria-label="${t("profile")}">${esc(state.profile.name[0])}</button>`;
   $("#close-modal").setAttribute("aria-label", t("close"));
-  $("footer").innerHTML =
+  // the app footer, not the first <footer> found (cards inside the previous page have their own)
+  $(".shell > footer").innerHTML =
     `<span>© ${new Date().getFullYear()} GOTRAJET · ${t("together")}</span><a href="#welcome">${t("backToSite")}</a><a href="#about">${t("about")}</a><a href="#privacy">${t("privacy")}</a><a href="#directory">${t("screenDirectory")}</a>`;
 }
 function render() {
@@ -2611,8 +2612,24 @@ let revealObserver;
 function updateSiteHeader() {
   $("#site-header")?.classList.toggle("scrolled", window.scrollY > 24);
 }
+/* The website header shows its menu button whenever its links do not fit the window, whatever the width,
+   language or font (responsive.css §3); below 1040px the CSS does it anyway. */
+function fitSiteHeader() {
+  const header = $("#site-header");
+  if (!header) return;
+  header.classList.remove("nav-collapsed");
+  const inner = header.querySelector(".site-header-inner");
+  if (inner && inner.scrollWidth > inner.clientWidth + 1) header.classList.add("nav-collapsed");
+}
+let fitFrame = 0;
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(fitFrame);
+  fitFrame = requestAnimationFrame(fitSiteHeader);
+});
+document.fonts?.ready.then(fitSiteHeader);
 function setupSite() {
   updateSiteHeader();
+  fitSiteHeader();
   shownTotal = calcTotal();
   document.documentElement.style.setProperty("--scroll", 0);
   document.documentElement.style.setProperty("--progress", 0);
@@ -2830,7 +2847,8 @@ function setupPage() {
   if (route.page === "messages") {
     $(".chat-body").scrollTop = $(".chat-body").scrollHeight;
   }
-  if (route.page === "checkout") {
+  if (route.page === "checkout" && $("#checkout-form")) {
+    // #checkout without a trip shows an empty state, with no form
     $('#checkout-form [name="quantity"]').addEventListener("change", (e) => {
       if (!e.target.checkValidity()) {
         e.target.reportValidity();

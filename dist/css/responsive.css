@@ -1,0 +1,309 @@
+/* GOTRAJET — responsive layer, loaded last.
+   The app was drawn for one window (1440 × 900): fixed 238px side menu, 82px top bar, 42px page margins,
+   content capped at 1450px, 14px menu-link padding. On a 1366 × 768 laptop, or a 1920 × 1080 laptop with
+   Windows scaling at 125–150 % (the browser then gets about 1536 × 730 or 1280 × 600 CSS pixels), the
+   menu and the top bar ate the height, and on large screens the content stayed a 1450px strip.
+   Here the shell sizes follow the window: widths from its width, vertical rhythm from its height. At
+   1440 × 900 every value equals the old one, so the design does not change there.
+   Phones and tablets (≤ 800px: icon rail, bottom tab bar) keep their own layouts. */
+
+:root {
+  /* side menu: 204px on a 1093px window, 238px at 1440px (as before), 264px from 1820px */
+  --sidebar-w: clamp(204px, 6vw + 152px, 264px);
+  /* page margins: 32px at 1093px, 42px at 1440px, up to 56px on large screens */
+  --page-x: clamp(20px, 2.9vw, 56px);
+  /* vertical rhythm follows the height: 82px top bar on a 950px-high window, 60px on 650px and less */
+  --topbar-h: clamp(60px, 8.6vh, 82px);
+  --page-top: clamp(18px, 3.6vh, 34px);
+  /* content width: 1450px up to about 1960px wide, then grows to 1880px instead of leaving empty bands */
+  --content-max: min(1880px, max(1450px, 80vw - 120px));
+  /* public website: 1200px sections as before, a little wider on large screens */
+  --container: clamp(1200px, 30vw + 750px, 1400px);
+}
+
+/* ---------- 1. App shell (desktop and laptop: side menu on the left, or right in Arabic) ---------- */
+@media (min-width: 801px) {
+  .sidebar {
+    width: var(--sidebar-w);
+    padding: clamp(14px, 3vh, 28px) clamp(14px, 1.4vw, 20px);
+  }
+  body:not(.auth-view) .shell {
+    margin-left: var(--sidebar-w);
+  }
+  [dir="rtl"] body:not(.auth-view) .shell,
+  body[dir="rtl"]:not(.auth-view) .shell {
+    margin-left: 0;
+    margin-right: var(--sidebar-w);
+  }
+  .topbar {
+    height: var(--topbar-h);
+    /* on very wide screens the breadcrumb and the buttons line up with the centred content */
+    padding-inline: max(var(--page-x), (100% - var(--content-max)) / 2 + var(--page-x));
+    gap: 16px;
+  }
+  .topbar .breadcrumb {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .top-actions {
+    gap: clamp(10px, 1.4vw, 22px);
+    flex-shrink: 0;
+  }
+  body:not(.auth-view) main {
+    max-width: var(--content-max);
+    padding: var(--page-top) var(--page-x) 24px;
+  }
+  .shell > footer {
+    max-width: var(--content-max);
+    padding-inline: var(--page-x);
+  }
+
+  /* Menu links: tighter on short windows so every link and the profile stay visible without scrolling */
+  .sidebar nav {
+    gap: clamp(2px, 0.7vh, 7px);
+  }
+  .sidebar .nav-link {
+    padding-block: clamp(8px, 1.6vh, 14px);
+  }
+  .sidebar .workspace {
+    margin-block: clamp(12px, 2.6vh, 24px) clamp(10px, 1.8vh, 16px);
+  }
+  .sidebar .support {
+    padding-block: clamp(8px, 2vh, 20px);
+  }
+  .sidebar .user {
+    padding-top: clamp(10px, 2vh, 20px);
+  }
+
+  /* Page titles scale with the window: 27px / 18px at 1440px as before */
+  main h1 {
+    font-size: clamp(23px, 0.9vw + 14px, 31px);
+  }
+  main h2 {
+    font-size: clamp(16px, 0.3vw + 13.7px, 20px);
+  }
+  .page-heading {
+    margin-bottom: clamp(16px, 2.8vh, 25px);
+  }
+}
+
+/* ---------- 2. Space switch in the side menu (five spaces) ---------- */
+/* The labels are up to 78px wide ("Commerçant"): two columns, icon above the label, the fifth full width.
+   When the menu is wide enough (large screens), three then two. */
+.sidebar .workspace {
+  container-type: inline-size;
+}
+.space-switch:not(.compact)[data-count="5"] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+.space-switch:not(.compact)[data-count="5"] button {
+  grid-column: auto;
+  flex-direction: column;
+  gap: 2px;
+  padding: clamp(5px, 1vh, 8px) 2px;
+  min-width: 0;
+  white-space: nowrap;
+  line-height: 1.2;
+  text-align: center;
+  font-size: 12px;
+}
+.space-switch:not(.compact)[data-count="5"] button:last-child {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 6px;
+}
+@container (min-width: 222px) {
+  .space-switch:not(.compact)[data-count="5"] {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .space-switch:not(.compact)[data-count="5"] button {
+    grid-column: span 2;
+  }
+  .space-switch:not(.compact)[data-count="5"] button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .space-switch:not(.compact)[data-count="5"] button:last-child {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+/* ---------- 3. Public website header ---------- */
+/* Eight links, the language, "Se connecter" and "Créer un compte" need ~1340px: in a 1200px container the
+   button was cut off on every laptop. The header uses the full width, the links tighten with the window,
+   and when they still do not fit (narrow window, long language) app.js adds .nav-collapsed: the menu
+   button takes over, exactly as below 1040px. */
+.site-header .site-container {
+  width: min(1440px, 100% - clamp(32px, 4vw, 64px));
+}
+@media (min-width: 1041px) {
+  .site-header-inner {
+    gap: clamp(12px, 1.6vw, 28px);
+  }
+  .site-nav {
+    gap: 2px;
+    margin-inline-start: clamp(0px, 0.6vw, 12px);
+  }
+  .site-nav button {
+    padding-inline: clamp(6px, 0.65vw, 12px);
+  }
+  .site-actions {
+    gap: clamp(8px, 1vw, 14px);
+  }
+  .site-header.nav-collapsed .site-burger {
+    display: inline-flex;
+  }
+  .site-header.nav-collapsed .site-actions .site-language,
+  .site-header.nav-collapsed .site-login {
+    display: none;
+  }
+  .site-header.nav-collapsed .site-nav {
+    position: fixed;
+    inset: 76px 0 auto;
+    margin: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 12px max(20px, (100% - 1440px) / 2) 24px;
+    background: #062e50;
+    color: #fff;
+    box-shadow: 0 24px 40px -20px rgba(11, 48, 82, 0.35);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    max-height: calc(100dvh - 76px);
+    overflow-y: auto;
+    transform: translateY(-12px);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      transform 0.25s var(--ease),
+      opacity 0.2s,
+      visibility 0.2s;
+  }
+  .menu-open .site-header.nav-collapsed .site-nav {
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+  }
+  .site-header.nav-collapsed .site-nav button {
+    text-align: start;
+    font-size: 16px;
+    padding: 14px 12px;
+  }
+  .site-header.nav-collapsed .site-nav button:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .site-header.nav-collapsed .menu-extra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .site-header.nav-collapsed .menu-extra .btn.outline {
+    background: transparent;
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+  .site-header.nav-collapsed .menu-extra .site-language select {
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+}
+/* The dropdown menu below 1040px could run past a short window */
+@media (max-width: 1040px) {
+  .site-nav {
+    max-height: calc(100dvh - 66px);
+    overflow-y: auto;
+  }
+}
+
+/* ---------- 4. Screens that fill the window ---------- */
+/* 100vh is the largest viewport on phones (address bar hidden): use the visible height where supported */
+@supports (height: 100dvh) {
+  .welcome-scene,
+  .onboarding {
+    min-height: 100dvh;
+  }
+}
+/* Messages: the conversation follows the window height instead of a fixed 300–450px box, so the reply field
+   stays on screen on a 768px-high laptop and the space is used on a tall one */
+@media (min-width: 801px) {
+  .chat-body {
+    min-height: min(300px, max(180px, 100dvh - 420px));
+    max-height: max(260px, 100dvh - 360px);
+  }
+}
+/* Dialogs: never taller than the window, whatever its height */
+.modal-panel {
+  max-height: min(90vh, 100dvh - 32px);
+}
+@media (max-height: 700px) and (min-width: 801px) {
+  .modal-panel {
+    padding: 24px;
+  }
+}
+
+/* ---------- 5. Entry screens (sign in, register) on short laptop windows ---------- */
+@media (min-width: 801px) and (max-height: 760px) {
+  .auth-card {
+    padding-top: clamp(28px, 7vh, 65px);
+    padding-bottom: 24px;
+  }
+  .auth-card h1 {
+    margin-top: clamp(8px, 2vh, 24px);
+  }
+  .auth-card form {
+    margin-top: 12px;
+  }
+  .auth-card .form-label {
+    margin-bottom: 10px;
+  }
+  .auth-card .check-label {
+    margin: 10px 0;
+  }
+  .auth-visual {
+    padding: clamp(32px, 6vh, 60px);
+  }
+}
+
+/* ---------- 6. Top bar on narrow laptop windows ---------- */
+/* 801–1180px: "Retour au site" keeps only its globe (as on tablets) so the breadcrumb is not cut */
+@media (min-width: 801px) and (max-width: 1180px) {
+  .topbar .site-link span {
+    display: none;
+  }
+}
+
+/* ---------- 7. Links meant to wrap inside a set width ---------- */
+/* A global nowrap on .text-link made these overflow their max-width (cut at the screen edge on phones) */
+.how-section .section-heading > a,
+.traveler-row .text-link {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.traveler-row > div {
+  min-width: 0;
+}
+
+/* ---------- 8. Charts follow their container ---------- */
+/* The earnings chart was 180px high whatever its width: a flat strip on a large screen */
+.earn-bars {
+  height: clamp(160px, 22vh, 300px);
+}
+.earn-fill {
+  width: min(100%, clamp(28px, 2.4vw, 56px));
+}
+
+/* ---------- 9. Maps on phones ---------- */
+/* Below 640px the "Open in Google Maps" link moves under the map; a fixed 280px height on the trip-publishing
+   map (more specific than the phone rule) cut it in half */
+@media (max-width: 640px) {
+  .publish-map .gmap {
+    height: auto;
+  }
+}

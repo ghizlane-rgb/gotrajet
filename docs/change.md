@@ -1,5 +1,27 @@
 # GOTRAJET — Changes
 
+## 23 December 2026 — Responsive pass: every laptop size and display scaling
+
+The app was drawn for one window (1440 × 900). On other laptops it was cramped, cut off or stretched. With Windows display scaling the browser gets fewer CSS pixels than the screen has (a 1920 × 1080 laptop at 125 % gives about 1536 × 730, at 150 % about 1280 × 600), which explains "fine on one laptop, broken on another". Every page was measured automatically at 9 laptop sizes from 1024 × 640 to 2560 × 1300, plus a tablet and a phone, in French, English and Arabic, together with the dialogs, the shop and E-COM pages that need data, and the admin panel.
+
+| Problem found | Fix |
+| --- | --- |
+| Public website: "Créer un compte" cut off at every width from 1093 to 1920px (8 links + language + sign-in in a 1200px container; the menu button only appeared below 1040px) | The header uses up to 1440px, the links tighten with the window, and `fitSiteHeader()` (app.js) switches to the menu button whenever the links do not fit, in any language |
+| Fixed shell: 238px side menu, 82px top bar, 42px margins, content capped at 1450px | New `css/responsive.css` (loaded last): menu 204–264px, top bar 60–82px from the window height, margins 20–56px, content up to 1880px on large screens. At 1440 × 900 the values are unchanged |
+| Short windows (768px-high laptops): only 5 of 7 menu links visible, the profile out of reach | Menu-link spacing follows the window height: every link fits from 560px high |
+| Side-menu space switch: five labels in three columns overlapped ("Commerçant" is 78px) | Two columns, icon above the label (three + two when the menu is wide enough, container query) |
+| 2560px screens: 1450px strip in the middle, top bar not aligned with it | Content grows to 1880px; the breadcrumb and buttons line up with it |
+| Breadcrumb cut at 1024px | "Retour au site" keeps only its globe from 801 to 1180px |
+| Sign-in / register taller than a 650px window | Tighter vertical spacing on short windows |
+| Earnings chart 180px high whatever its width (flat on a large screen) | Height and bar width follow the window |
+| Messages box fixed 300–450px | Follows the window height |
+| Admin panel: content capped at 1200px (wide tables scrolled sideways on 1920px screens); "Actions" cells broken (`display: flex` on a table cell misaligned the row borders) | Content up to 1760px; action cells stay table cells |
+| Phones: "À propos" / "Contacter le voyageur" links and the "Ouvrir dans Google Maps" button cut off | Links wrap inside their width; the publish map no longer keeps a fixed height on phones |
+
+Also fixed on the way: the app footer kept the previous language after switching (it wrote into the first `<footer>` found, sometimes a card of the previous page); opening `#checkout` without a trip threw a JavaScript error.
+
+**Check:** `tests/responsive_checks.py` (with `tests/responsive_audit.js`) runs the whole audit: 83 screens × 17 size/language combinations, plus nothing blocking means no sideways scroll, nothing off screen or cut, no overlapping text. Result: 0 blocking issues (before: header cut on every laptop width, overlapping switch labels on every page, 24 cut texts). A few pages are 1–40px taller than a short window because of their content; that is normal scrolling. All existing checks pass: backend 51/51, `browser_checks.py` (420 screens + 25 flows), `shop_checks.py` 30/30, `smart_checks.py` 47/47, `ecom_checks.py`, `server_e2e.py`, `server_smart_e2e.py`, `server_shop_e2e.py` 11/11.
+
 ## 22 December 2026 — Moving & logistics (Déménagement & logistique)
 
 A new space, **Logistique**, next to Expéditeur, Voyageur, Commerçant and Livreur. The space switch now has five buttons: 3 + 2 in the side menu, icons only in the top bar on phones (narrower at 440 px or less, so the balance, language and bell still fit at 360 px). It works in the local demo and with the real backend.

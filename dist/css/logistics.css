@@ -1,24 +1,6 @@
 /* GOTRAJET — Déménagement & logistique (js/logistics.js). Loaded after smart.css. */
 
-/* Five spaces (sender, traveller, logistics, merchant, driver): 3 + 2 in the side menu, icon above the label;
-   icons only in the compact top-bar switch (shop.css does the same for four). */
-.space-switch:not(.compact)[data-count="5"] {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-}
-.space-switch:not(.compact)[data-count="5"] button {
-  grid-column: span 2;
-  flex-direction: column;
-  gap: 3px;
-  padding: 8px 2px;
-  white-space: normal;
-  line-height: 1.2;
-  text-align: center;
-  font-size: 12px;
-}
-.space-switch:not(.compact)[data-count="5"] button:nth-child(n + 4) {
-  grid-column: span 3;
-}
+/* Five spaces: the side-menu layout is in responsive.css; icons only in the compact top-bar switch. */
 .space-switch.compact[data-count="5"] button span {
   display: none;
 }

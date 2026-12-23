@@ -24,7 +24,8 @@ label { display: grid; gap: 4px; font-weight: 600; }
 .top .ghost { color: #fff; border-color: rgba(255,255,255,.3); }
 .pill { font-size: 12px; padding: 2px 10px; border-radius: 99px; background: #fff2e0; color: #8a5414; font-weight: 700; }
 .pill.live { background: #e3f4ee; color: #19876c; }
-main { max-width: 1200px; margin: 0 auto; padding: 20px 16px; }
+/* Content width follows the screen: 1200px on a 1366px laptop, up to 1760px on large screens (wide tables) */
+main { max-width: clamp(1200px, 88vw, 1760px); margin: 0 auto; padding: 20px clamp(12px, 2vw, 32px); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
 .login { max-width: 380px; margin: 40px auto; display: grid; gap: 14px; }
 .login h1 { margin: 0; font-size: 22px; }
@@ -43,6 +44,10 @@ th, td { text-align: start; padding: 10px 8px; border-bottom: 1px solid var(--li
 th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
 td small { color: var(--muted); display: block; }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+/* An "Actions" table cell must stay a table cell (display: flex broke the row borders): its buttons wrap inline */
+td.actions { display: table-cell; }
+td.actions > * { margin: 0 6px 6px 0; vertical-align: top; }
+[dir="rtl"] td.actions > * { margin: 0 0 6px 6px; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--bg); }
 .badge.pending, .badge.requested, .badge.open, .badge.awaiting, .badge.held, .badge.frozen { background: #fff2e0; color: #8a5414; }
 .badge.approved, .badge.paid, .badge.delivered, .badge.released, .badge.active, .badge.resolved { background: #e3f4ee; color: #19876c; }
@@ -57,5 +62,5 @@ dialog img, dialog iframe { max-width: 100%; max-height: 75vh; display: block; m
 dialog iframe { width: 80vw; height: 75vh; border: 0; }
 #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0b3052; color: #fff; padding: 10px 18px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #toast.show { opacity: 1; }
-@media (max-width: 640px) { .actions { flex-direction: column; } main { padding: 12px; } .card { padding: 14px; } }
+@media (max-width: 640px) { .actions:not(td) { flex-direction: column; } td.actions > * { display: block; width: 100%; } main { padding: 12px; } .card { padding: 14px; } }
 [hidden] { display: none !important; }

@@ -220,12 +220,11 @@
     if (draft.step === 1) html = html.replace(ACTIONS_AT, step1Extras() + ACTIONS_AT);
     else if (draft.step === 2) html = html.replace(ACTIONS_AT, step2Extras() + ACTIONS_AT);
     else if (draft.step === 4 && html.includes('<div class="notice">')) html = html.replace('<div class="notice">', summaryRows() + '<div class="notice">');
-    // "Save as draft" goes last, so the main button stays the form's first action
+    // "Save as draft" sits on its own row under the form buttons: the main button stays the row's last action
     const at = html.indexOf("</form>", html.indexOf('id="parcel-form"'));
-    const end = html.lastIndexOf("</div>", at);
-    return at < 0 || end < 0
+    return at < 0
       ? html
-      : html.slice(0, end) + `<button type="button" class="btn ghost cg-save-draft" data-action="cg-save-draft">${icon("draft")}${t("cgSaveDraft")}</button>` + html.slice(end);
+      : html.slice(0, at) + `<div class="cg-draft-row"><button type="button" class="btn ghost cg-save-draft" data-action="cg-save-draft">${icon("draft")}${t("cgSaveDraft")}</button></div>` + html.slice(at);
   };
   // Checkboxes are absent from FormData when unticked: read them from the form.
   const baseCapture = captureDraft;

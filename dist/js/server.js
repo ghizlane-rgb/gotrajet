@@ -478,6 +478,8 @@
     if (d.from === d.to) return toast(t("sameCity"));
     if (new Date(d.date + "T" + d.time).getTime() <= Date.now()) return toast(t("dateError"));
     const body = { from: d.from, to: d.to, date: d.date, time: d.time, price: Number(d.price), seats: Number(d.seats), weight: Number(d.weight), vehicle: d.vehicle || "car", vehicleModel: d.vehicleModel || "", pickup: d.pickup || "", dropoff: d.dropoff || "", notes: d.notes || "" };
+    // Listing details of the GOTRAJET CARGO spec (js/carrier.js adds the fields to the form)
+    Object.assign(body, { arrival: d.arrival || "", volume: Number(d.volume) || 0, detour: Number(d.detour) || 0, stops: new FormData(form).getAll("stop").filter(Boolean) });
     try {
       await api("/api/trips", { method: "POST", body });
     } catch (e) {

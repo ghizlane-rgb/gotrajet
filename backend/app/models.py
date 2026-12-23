@@ -100,6 +100,19 @@ class Trip(Base):
     traveler: Mapped[User] = relationship(lazy="joined")
 
 
+class TripOption(Base):
+    """Listing details of a trip from the GOTRAJET CARGO spec (screen 09) and its pause switch. A table of its own:
+    the database is created with create_all (no migrations), so new data goes in new tables."""
+    __tablename__ = "trip_options"
+    trip_id: Mapped[str] = mapped_column(ForeignKey("trips.id"), primary_key=True)
+    paused: Mapped[bool] = mapped_column(Boolean, default=False, index=True)  # hidden from search, no new requests
+    arrival: Mapped[str] = mapped_column(String(16), default="")  # estimated arrival, YYYY-MM-DDTHH:MM ("" = computed)
+    volume_l: Mapped[float] = mapped_column(Float, default=0)  # free volume in litres (0 = not given)
+    detour_km: Mapped[int] = mapped_column(Integer, default=0)  # longest detour accepted for a pickup or drop-off
+    stops: Mapped[str] = mapped_column(Text, default="")  # cities on the way, separated by "|"
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)
+
+
 class Parcel(Base):
     __tablename__ = "parcels"
     id: Mapped[str] = mapped_column(String(20), primary_key=True, default=lambda: new_id("GJ", 6))

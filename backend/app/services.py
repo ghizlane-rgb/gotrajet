@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, object_session
 from . import messaging
 from .config import settings
 from .models import (
-    CashTopup, Dispute, LedgerEntry, Notification, Parcel, Review, Trip, User, VerificationDoc, now,
+    CashTopup, Dispute, LedgerEntry, Notification, Parcel, Review, Trip, TripOption, User, VerificationDoc, now,
 )
 
 CITIES = ["Casablanca", "Rabat", "Marrakech", "Agadir", "Fès", "Tanger", "Oujda", "Meknès"]
@@ -369,6 +369,19 @@ def trip_out(db: Session, t: Trip, ratings: dict | None = None) -> dict:
         "reviews": reviews,
         "duration": "—",
         "photo": 0,
+        **trip_options_out(db, t),
+    }
+
+
+def trip_options_out(db: Session, t: Trip) -> dict:
+    """Listing details added by the GOTRAJET CARGO spec (screen 09); empty values when none were given."""
+    o = db.get(TripOption, t.id)
+    return {
+        "paused": bool(o and o.paused),
+        "arrival": o.arrival if o else "",
+        "volume": o.volume_l if o else 0,
+        "detour": o.detour_km if o else 0,
+        "stops": [c for c in (o.stops if o else "").split("|") if c],
     }
 
 

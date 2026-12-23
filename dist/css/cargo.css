@@ -550,7 +550,104 @@ body.dark .cg-compare-bar {
   }
 }
 
-/* "Save as draft" after the main button, pushed to the other end of the row */
-.parcel-form .detail-actions .cg-save-draft {
-  margin-inline-start: auto;
+/* "Save as draft": its own row under the form buttons */
+.cg-draft-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+/* =====================================================================
+   Traveller additions (js/carrier.js): mission figures, missions, publish details, listing panel
+   ===================================================================== */
+.cr-kpi-panel h2 {
+  margin-top: 0;
+}
+.cr-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.cr-kpis .kpi {
+  min-width: 0;
+}
+.cr-distance {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.cr-distance b {
+  unicode-bidi: isolate;
+}
+.cr-details .form-grid {
+  align-items: start;
+}
+.cr-stops {
+  margin-top: 6px;
+}
+.cr-stops > b {
+  font-size: 14px;
+}
+.cr-stop-list {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.cr-stop {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 420px;
+}
+.cr-stop .form-label {
+  flex: 1;
+  margin: 0;
+}
+.cr-stop .btn.ghost {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 20px;
+}
+.cr-preview-btn {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.cr-preview .result-row {
+  margin-bottom: 12px;
+  box-shadow: none;
+}
+.modal-panel:has(.cr-preview) {
+  width: min(760px, 100%);
+}
+.cr-listing.is-paused {
+  border-color: var(--danger, #c0392b);
+}
+.cr-listing .section-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cr-paused-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cr-paused-badge svg {
+  width: 13px;
+  height: 13px;
+}
+.modal-panel:has(#cr-edit-form) {
+  width: min(760px, 100%);
+}
+@media (max-width: 1180px) {
+  .cr-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .cr-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cr-stop {
+    max-width: none;
+  }
 }

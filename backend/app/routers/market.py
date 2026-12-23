@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
-from ..models import Dispute, Parcel, Review, RouteAlert, TravelerCancellation, Trip, User, now
+from ..models import Dispute, Parcel, Review, RouteAlert, TravelerCancellation, Trip, TripOption, User, now
 from ..security import current_user, limiter
 from ..services import (
     ACTIVE, CITIES, balance_cents, cancellation_out, cancels_this_month, cents, ensure_subscription,
@@ -59,6 +59,51 @@ class TripIn(BaseModel):
     pickup: str = Field(default="", max_length=200)
     dropoff: str = Field(default="", max_length=200)
     notes: str = Field(default="", max_length=1000)
+    # Listing details of the GOTRAJET CARGO spec (screen 09), all optional
+    arrival: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d)?$")
+    volume: float = Field(default=0, ge=0, le=200000)
+    detour: int = Field(default=0, ge=0, le=300)
+    stops: list[str] = Field(default_factory=list, max_length=5)
+
+
+class TripOptionsIn(BaseModel):
+    arrival: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d)?$")
+    volume: float = Field(default=0, ge=0, le=200000)
+    detour: int = Field(default=0, ge=0, le=300)
+    stops: list[str] = Field(default_factory=list, max_length=5)
+
+
+class TripEditIn(BaseModel):
+    date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    price: float | None = Field(default=None, gt=0, le=5000)
+    seats: int | None = Field(default=None, ge=1, le=20)
+    weight: float | None = Field(default=None, gt=0, le=500)
+    vehicleModel: str | None = Field(default=None, max_length=80)
+    pickup: str | None = Field(default=None, max_length=200)
+    dropoff: str | None = Field(default=None, max_length=200)
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+def _save_options(db: Session, t: Trip, arrival: str, volume: float, detour: int, stops: list[str]) -> None:
+    clean = []
+    for c in stops:
+        c = c.strip()
+        if not c:
+            continue
+        if c not in CITIES or c in (t.from_city, t.to_city) or c in clean:
+            raise HTTPException(422, "invalid_stops")
+        clean.append(c)
+    if arrival and arrival < f"{t.date}T{t.time}":
+        raise HTTPException(422, "arrival_before_departure")
+    o = db.get(TripOption, t.id) or TripOption(trip_id=t.id)
+    o.arrival, o.volume_l, o.detour_km, o.stops = arrival, volume, detour, "|".join(clean)
+    db.add(o)
+
+
+def _is_paused(db: Session, trip_id: str) -> bool:
+    o = db.get(TripOption, trip_id)
+    return bool(o and o.paused)
 
 
 @router.get("/trips")
@@ -67,6 +112,8 @@ def search_trips(
     db: Session = Depends(get_db),
 ):
     q = select(Trip).where(Trip.status == "upcoming", Trip.date >= morocco_today())
+    # Paused listings (screen 09) are not shown to senders
+    q = q.where(Trip.id.not_in(select(TripOption.trip_id).where(TripOption.paused.is_(True))))
     both = bool(from_ and to)
     # With both cities, longer trips that pass through them are matched too ("along the way"),
     # so the city filter is applied in Python on the road network instead of in SQL.
@@ -113,6 +160,8 @@ def publish_trip(data: TripIn, user: User = Depends(current_user), db: Session =
     )
     db.add(t)
     db.flush()
+    if data.arrival or data.volume or data.detour or data.stops:
+        _save_options(db, t, data.arrival, data.volume, data.detour, data.stops)
     # Senders waiting for this route (or a section of it) are told right away.
     for a in db.scalars(select(RouteAlert).where(RouteAlert.user_id != user.id)):
         if trip_serves(t.from_city, t.to_city, a.from_city, a.to_city):
@@ -208,6 +257,78 @@ def complete_trip(trip_id: str, user: User = Depends(current_user), db: Session 
     return {"trip": trip_out(db, t)}
 
 
+# ---------- Listing management (GOTRAJET CARGO spec, screen 09) ----------
+
+def _no_open_bookings(db: Session, t: Trip) -> None:
+    if db.scalar(select(Parcel.id).where(Parcel.trip_id == t.id, Parcel.status.in_(("awaiting", "accepted", "picked_up")))):
+        raise HTTPException(409, "trip_has_requests")
+
+
+@router.put("/trips/{trip_id}/options")
+def set_trip_options(trip_id: str, data: TripOptionsIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    t = _own_trip(db, trip_id, user)
+    if t.status in ("completed", "cancelled"):
+        raise HTTPException(409, "trip_closed")
+    _save_options(db, t, data.arrival, data.volume, data.detour, data.stops)
+    db.commit()
+    return {"trip": trip_out(db, t)}
+
+
+@router.post("/trips/{trip_id}/pause")
+def pause_trip(trip_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Hides the listing from search: no new requests. Requests already received and accepted parcels go on."""
+    t = _own_trip(db, trip_id, user)
+    if t.status != "upcoming":
+        raise HTTPException(409, "trip_not_upcoming")
+    o = db.get(TripOption, t.id) or TripOption(trip_id=t.id)
+    o.paused = True
+    db.add(o)
+    db.commit()
+    return {"trip": trip_out(db, t)}
+
+
+@router.post("/trips/{trip_id}/resume")
+def resume_trip(trip_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    t = _own_trip(db, trip_id, user)
+    if t.status != "upcoming":
+        raise HTTPException(409, "trip_not_upcoming")
+    o = db.get(TripOption, t.id)
+    if o:
+        o.paused = False
+    db.commit()
+    return {"trip": trip_out(db, t)}
+
+
+@router.patch("/trips/{trip_id}")
+def edit_trip(trip_id: str, data: TripEditIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Edits a listing while no sender is waiting on it or booked on it (their price and date were agreed)."""
+    t = _own_trip(db, trip_id, user)
+    if t.status != "upcoming":
+        raise HTTPException(409, "trip_not_upcoming")
+    _no_open_bookings(db, t)
+    if data.date is not None:
+        if data.date < morocco_today():
+            raise HTTPException(422, "date_in_past")
+        t.date = data.date
+    if data.time is not None:
+        t.time = data.time
+    if data.price is not None:
+        t.price_cents = cents(data.price)
+    if data.seats is not None:
+        t.seats = data.seats
+    if data.weight is not None:
+        t.max_weight_kg = data.weight
+    for field, attr in (("vehicleModel", "vehicle_model"), ("pickup", "pickup"), ("dropoff", "dropoff"), ("notes", "notes")):
+        v = getattr(data, field)
+        if v is not None:
+            setattr(t, attr, v.strip())
+    o = db.get(TripOption, t.id)
+    if o and o.arrival and o.arrival < f"{t.date}T{t.time}":
+        o.arrival = ""  # the old estimate is before the new departure: fall back to the computed one
+    db.commit()
+    return {"trip": trip_out(db, t)}
+
+
 @router.delete("/trips/{trip_id}")
 def cancel_trip(trip_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     t = _own_trip(db, trip_id, user)
@@ -253,6 +374,8 @@ def book_parcel(data: ParcelIn, user: User = Depends(current_user), db: Session 
     t = _trip(db, data.tripId)
     if t.status != "upcoming" or t.date < morocco_today():
         raise HTTPException(409, "trip_not_bookable")
+    if _is_paused(db, t.id):
+        raise HTTPException(409, "trip_paused")
     if t.traveler_id == user.id:
         raise HTTPException(409, "own_trip")
     used, _ = trip_load(db, t)

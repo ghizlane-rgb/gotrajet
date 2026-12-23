@@ -392,6 +392,7 @@ def parcel_for_sender(db: Session, p: Parcel) -> dict:
         "code": p.handoff_code,  # only ever sent to the sender
         "travelerPhone": t.traveler.phone if p.status in ("accepted", "picked_up") else "",
         "createdAt": iso(p.created_at), "acceptedAt": iso(p.accepted_at), "deliveredAt": iso(p.delivered_at),
+        "value": mad(p.declared_value_cents), "pickedAt": iso(p.picked_at),
         "dispute": dispute_of(db, p.id),
     }
 

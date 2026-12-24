@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import get_db
 from ..models import (
-    Message, Notification, Parcel, SupportTicket, Trip, User, VerificationDoc, now,
+    Message, MessagePhoto, Notification, Parcel, SupportTicket, Trip, User, VerificationDoc, now,
 )
 from ..security import current_user, limiter
 from ..services import (
@@ -117,9 +117,12 @@ def conversations(user: User = Depends(current_user), db: Session = Depends(get_
         pair = or_(and_(Message.sender_id == user.id, Message.receiver_id == uid),
                    and_(Message.sender_id == uid, Message.receiver_id == user.id))
         msgs = db.scalars(select(Message).where(pair).order_by(Message.id)).all()
+        recent = msgs[-100:]
+        # Photos sent in the messages (routers/cargo.py): the file is fetched at /api/messages/photos/{id}
+        with_photo = set(db.scalars(select(MessagePhoto.message_id).where(MessagePhoto.message_id.in_([m.id for m in recent])))) if recent else set()
         result.append({
             "userId": uid, "name": "Support GOTRAJET" if kind == "support" else other.name, "type": kind,
-            "messages": [_msg_out(m, user.id) for m in msgs[-100:]],
+            "messages": [{**_msg_out(m, user.id), "photo": m.id if m.id in with_photo else None} for m in recent],
             "unread": sum(1 for m in msgs if m.receiver_id == user.id and not m.read_at),
         })
     result.sort(key=lambda c: c["messages"][-1]["at"] if c["messages"] else "", reverse=True)

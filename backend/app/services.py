@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session, object_session
 from . import messaging
 from .config import settings
 from .models import (
-    CashTopup, Dispute, LedgerEntry, Notification, Parcel, Review, Trip, TripOption, User, VerificationDoc, now,
+    CashTopup, Dispute, LedgerEntry, Notification, Parcel, ParcelPhoto, Review, Trip, TripOption, User, VerificationDoc,
+    now,
 )
 
 CITIES = ["Casablanca", "Rabat", "Marrakech", "Agadir", "Fès", "Tanger", "Oujda", "Meknès"]
@@ -385,6 +386,12 @@ def trip_options_out(db: Session, t: Trip) -> dict:
     }
 
 
+def parcel_photos_out(db: Session, parcel_id: str) -> list[dict]:
+    """Photos of a parcel (routers/cargo.py): the file is fetched at /api/parcels/photos/{id}."""
+    rows = db.scalars(select(ParcelPhoto).where(ParcelPhoto.parcel_id == parcel_id).order_by(ParcelPhoto.created_at))
+    return [{"id": ph.id, "kind": ph.kind} for ph in rows]
+
+
 def dispute_of(db: Session, parcel_id: str) -> dict | None:
     d = db.scalar(select(Dispute).where(Dispute.parcel_id == parcel_id).order_by(Dispute.created_at.desc()))
     return {"id": d.id, "status": d.status, "reason": d.reason, "resolution": d.resolution} if d else None
@@ -406,6 +413,7 @@ def parcel_for_sender(db: Session, p: Parcel) -> dict:
         "travelerPhone": t.traveler.phone if p.status in ("accepted", "picked_up") else "",
         "createdAt": iso(p.created_at), "acceptedAt": iso(p.accepted_at), "deliveredAt": iso(p.delivered_at),
         "value": mad(p.declared_value_cents), "pickedAt": iso(p.picked_at),
+        "photos": parcel_photos_out(db, p.id),
         "dispute": dispute_of(db, p.id),
     }
 
@@ -426,6 +434,7 @@ def parcel_for_traveler(db: Session, p: Parcel, ratings: dict | None = None) -> 
         "status": TRAVELER_STATUS_OUT[p.status],
         "receivedAt": iso(p.created_at), "acceptedAt": iso(p.accepted_at),
         "deliveredAt": p.delivered_at.date().isoformat() if p.delivered_at else None,
+        "photos": parcel_photos_out(db, p.id),
         "dispute": dispute_of(db, p.id),
     }
 

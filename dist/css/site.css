@@ -2380,7 +2380,8 @@ html[lang="ar"] .live-dot {
   .code-wait,
   .code-card,
   .departures-card,
-  .how-step-icon {
+  .how-step-icon,
+  .hero-title .w > span {
     animation: none !important;
   }
   .code-ok {

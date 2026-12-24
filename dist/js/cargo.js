@@ -43,6 +43,7 @@
     ["cgAddPhoto", "Ajouter une photo", "Add a photo", "إضافة صورة"],
     ["cgRemovePhoto", "Retirer la photo", "Remove the photo", "حذف الصورة"],
     ["cgPhotoError", "Cette image n'a pas pu être lue.", "This image could not be read.", "تعذرت قراءة هذه الصورة."],
+    ["cgPhotosHintSrv", "Jusqu'à 3 photos, envoyées avec l'expédition. Visibles par le transporteur et l'équipe GOTRAJET en cas de litige.", "Up to 3 photos, sent with the shipment. Seen by the traveller and the GOTRAJET team in case of a dispute.", "حتى 3 صور تُرسل مع الإرسالية. يراها الناقل وفريق GOTRAJET في حالة نزاع."],
     ["cgPhotoMax", "3 photos au plus.", "3 photos at most.", "3 صور كحد أقصى."],
     ["cgDelivery", "Option de livraison", "Delivery option", "خيار التسليم"],
     ["cgDel_home", "À domicile", "To the door", "إلى العنوان"],
@@ -186,7 +187,7 @@
 
   function step1Extras() {
     const photos = Array.isArray(draft.photos) ? draft.photos : [];
-    return `<div class="cg-extras"><p class="cg-volume" id="cg-volume">${icon("box")}<span>${t("cgVolume")} : <b>${volumeText(draft)}</b></span></p><div class="form-grid"><div>${field(t("cgValue"), "value", draft.value ?? "", "number", 'min="0" max="100000" step="1" inputmode="numeric" aria-describedby="cg-value-hint"')}<p class="muted cg-hint" id="cg-value-hint">${t("cgValueHint")}</p></div><label class="check-label cg-check"><input type="checkbox" name="fragile" ${draft.fragile ? "checked" : ""}><span>${icon("fragile")} ${t("cgFragile")}<small class="block muted">${t("cgFragileHint")}</small></span></label></div><div class="cg-photos"><b>${t("cgPhotos")}</b><small class="block muted">${t("cgPhotosHint")}</small><div class="cg-photo-row">${photos
+    return `<div class="cg-extras"><p class="cg-volume" id="cg-volume">${icon("box")}<span>${t("cgVolume")} : <b>${volumeText(draft)}</b></span></p><div class="form-grid"><div>${field(t("cgValue"), "value", draft.value ?? "", "number", 'min="0" max="100000" step="1" inputmode="numeric" aria-describedby="cg-value-hint"')}<p class="muted cg-hint" id="cg-value-hint">${t("cgValueHint")}</p></div><label class="check-label cg-check"><input type="checkbox" name="fragile" ${draft.fragile ? "checked" : ""}><span>${icon("fragile")} ${t("cgFragile")}<small class="block muted">${t("cgFragileHint")}</small></span></label></div><div class="cg-photos"><b>${t("cgPhotos")}</b><small class="block muted">${t(SERVER ? "cgPhotosHintSrv" : "cgPhotosHint")}</small><div class="cg-photo-row">${photos
       .map(
         (src, i) =>
           `<figure class="cg-photo"><img src="${esc(src)}" alt="${esc(t("cgPhotos"))} ${i + 1}"><button type="button" data-action="cg-photo-remove" data-value="${i}" aria-label="${esc(t("cgRemovePhoto"))} ${i + 1}">×</button></figure>`,
@@ -358,8 +359,11 @@
       }
       await pending;
       if (extras && successId()) {
-        saveExtras(successId(), extras);
+        const id = successId();
+        saveExtras(id, extras);
         closeDraft();
+        // The photos go to the server with the shipment (js/proof.js), so the traveller and the team see them too
+        if (extras.photos?.length && window.GJProof) window.GJProof.uploadParcelPhotos(id, extras.photos).then(() => window.GJ.refresh());
       }
     };
   }
@@ -440,7 +444,9 @@
       x.delivery ? ["cgDelivery", esc(t("cgDel_" + x.delivery))] : null,
       "fragile" in x ? ["cgFragile", t(x.fragile ? "yes" : "no")] : null,
     ].filter(Boolean);
-    const photos = Array.isArray(x.photos) ? x.photos : [];
+    // With the backend, the photos sent to the server are shown in the "Photos and proof" panel (js/proof.js)
+    const onServer = SERVER && Array.isArray(p.photos) && p.photos.some((ph) => ph.kind === "parcel");
+    const photos = !onServer && Array.isArray(x.photos) ? x.photos : [];
     return `<section class="panel info-card cg-options"><h2>${icon("box")}${t("cgExtras")}</h2>${infoList(rows)}${photos.length ? `<div class="cg-photo-row">${photos.map((src, i) => `<figure class="cg-photo"><img src="${esc(src)}" alt="${esc(t("cgPhotos"))} ${i + 1}"></figure>`).join("")}</div>` : ""}</section>`;
   }
   const shareButton = (p, key = "cgShare") => `<button type="button" class="btn outline" data-action="cg-share" data-value="${esc(p.id)}">${icon("share")}${t(key)}</button>`;

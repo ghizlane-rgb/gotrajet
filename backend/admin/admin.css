@@ -64,3 +64,11 @@ dialog iframe { width: 80vw; height: 75vh; border: 0; }
 #toast.show { opacity: 1; }
 @media (max-width: 640px) { .actions:not(td) { flex-direction: column; } td.actions > * { display: block; width: 100%; } main { padding: 12px; } .card { padding: 14px; } }
 [hidden] { display: none !important; }
+/* Zones and rates, reports */
+h3 { margin: 20px 0 10px; font-size: 15px; }
+.rule-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+.btn-link { display: inline-block; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--blue); font-weight: 600; text-decoration: none; }
+.report-exports { margin-top: 14px; }
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.bars span { flex: 1; min-width: 4px; max-width: 28px; background: var(--blue); border-radius: 4px 4px 0 0; min-height: 2px; }
+.toolbar label { display: flex; align-items: center; gap: 6px; }

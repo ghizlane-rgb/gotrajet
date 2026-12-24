@@ -651,3 +651,265 @@ body.dark .cg-compare-bar {
     max-width: none;
   }
 }
+
+/* ---------- Photos and proof (js/proof.js) ---------- */
+.pf-group {
+  margin-top: 12px;
+}
+.pf-group > b {
+  font-size: 14px;
+}
+.pf-photo.is-signature {
+  width: 180px;
+  background: #fff;
+}
+.pf-photo.is-signature img {
+  object-fit: contain;
+}
+.pf-add {
+  cursor: pointer;
+}
+.pf-mission {
+  border-top: 1px solid var(--line, #e3e8ef);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.pf-mission h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.pf-pad {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  aspect-ratio: 5 / 2;
+  height: auto;
+  margin: 12px 0;
+  border: 2px dashed #9fb3c8;
+  border-radius: 12px;
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+.chat-form .pf-chat-attach {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  min-height: 44px;
+  border: 1px solid #dbe3ec;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--navy);
+  cursor: pointer;
+}
+.chat-form .pf-chat-attach:hover {
+  border-color: var(--orange);
+}
+.chat-form .pf-chat-attach:focus-visible {
+  outline: 3px solid rgba(255, 134, 22, 0.45);
+  outline-offset: 2px;
+}
+body.dark .chat-form .pf-chat-attach {
+  background: var(--surface, #172a3c);
+  border-color: #30465b;
+  color: #fff;
+}
+.chat-header .pf-call {
+  margin-inline-start: auto;
+  min-height: 38px;
+  padding: 6px 14px;
+}
+.pf-chat-photo {
+  display: block;
+  margin-bottom: 6px;
+}
+.pf-chat-photo img {
+  display: block;
+  max-width: min(240px, 100%);
+  max-height: 260px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+/* ---------- Wallet summary (js/wallet.js) ---------- */
+.wl-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.wl-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f4f7fb;
+  min-width: 0;
+}
+.wl-card small {
+  font-weight: 600;
+}
+.wl-card strong {
+  display: block;
+  font-size: 20px;
+  margin: 2px 0;
+}
+.wl-card p {
+  margin: 0;
+  font-size: 12.5px;
+}
+.wl-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--navy);
+}
+.wl-card.blue .wl-icon {
+  color: var(--blue);
+}
+.wl-card.green .wl-icon {
+  color: #168a4a;
+}
+.wl-card.orange .wl-icon {
+  color: var(--orange);
+}
+.wl-chips {
+  margin: 10px 0 6px;
+}
+.wl-actions {
+  margin-top: 12px;
+}
+body.dark .wl-card {
+  background: rgba(255, 255, 255, 0.06);
+}
+body.dark .wl-icon {
+  background: rgba(255, 255, 255, 0.1);
+}
+@media (max-width: 1100px) {
+  .wl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .wl-grid {
+    gap: 8px;
+  }
+  .wl-card {
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+  }
+  .wl-card p {
+    display: none;
+  }
+  .wl-card strong {
+    font-size: 17px;
+  }
+  .wl-icon {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+/* ---------- Splash screen (js/wallet.js) ---------- */
+.gj-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: var(--navy, #0b3052);
+  color: #fff;
+  transition: opacity 0.35s ease;
+}
+.gj-splash.out {
+  opacity: 0;
+  pointer-events: none;
+}
+.gj-splash-in {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  animation: gj-splash-in 0.5s ease both;
+}
+.gj-splash-logo {
+  font-size: 72px;
+  color: #fff;
+}
+.gj-splash-logo span {
+  font-size: 46px;
+}
+.gj-splash-name {
+  font-size: 28px;
+  letter-spacing: 0.04em;
+}
+.gj-splash-name span {
+  color: var(--orange, #ff8616);
+}
+.gj-splash-road {
+  position: relative;
+  width: min(260px, 70vw);
+  height: 40px;
+  margin-top: 6px;
+  border-bottom: 3px dashed rgba(255, 255, 255, 0.4);
+  overflow: hidden;
+}
+.gj-splash-box {
+  position: absolute;
+  bottom: 4px;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--orange, #ff8616);
+  color: #fff;
+  animation: gj-splash-move 1.4s ease-in-out both;
+}
+[dir="rtl"] .gj-splash-box {
+  animation-name: gj-splash-move-rtl;
+}
+.gj-splash-slogan {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+@keyframes gj-splash-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes gj-splash-move {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: translateX(min(260px, 70vw));
+  }
+}
+@keyframes gj-splash-move-rtl {
+  from {
+    transform: translateX(40px);
+  }
+  to {
+    transform: translateX(max(-260px, -70vw));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gj-splash-in,
+  .gj-splash-box {
+    animation: none;
+  }
+}

@@ -19,7 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from . import overrides
 from .config import settings
 from .db import Base, SessionLocal, engine
-from .routers import account, admin, auth, ecom, logistics, market, shop, wallet
+from .routers import account, admin, auth, cargo, ecom, logistics, market, shop, tariffs, wallet
 from .seed import ensure_admin, seed_logistics, seed_test_data
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -62,7 +62,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-for r in (auth.router, market.router, logistics.router, ecom.router, shop.router, wallet.router, account.router, admin.router):
+for r in (auth.router, market.router, logistics.router, ecom.router, shop.router, wallet.router, account.router, admin.router,
+          cargo.router, tariffs.router):
     app.include_router(r)
 
 

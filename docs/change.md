@@ -1,5 +1,30 @@
 # GOTRAJET — Changes
 
+## 24 December 2026 — GOTRAJET CARGO specification: the missing features
+
+The specification "GOTRAJET CARGO" (cahier des charges) was compared screen by screen with the app. The name stays GOTRAJET and nothing was removed: every feature below is **added** to the existing pages, in French, English and Arabic, on laptops and phones, in the local demo and with the real backend.
+
+| Area (spec) | Added |
+| --- | --- |
+| Business / e-commerce space (screen 10) | Import orders from CSV or Excel (.xlsx), every line checked, then created with the same rules as the "New delivery" form; automatic assignment of the nearest driver; recipients address book; all shipments on one map; monthly invoices (printable to PDF); reports by city and mode with CSV export; returns (declare, received, close). `js/business.js` |
+| Sender (screens 02–07, 11) | Quick actions on the home page and dashboard; send form: declared value, fragile, volume, up to 3 photos, delivery option (door / relay / hand to hand), insurance chosen up front, save as draft; shipments filtered by status (disputes and drafts included); parcel page: shipment QR code (number only), share, operations history with the spec's status codes (CREATED … COMPLETED, CANCELLED, DISPUTED) and who did each step; tracking: call once accepted, share, report a problem; notifications by category; offers: quick sorts, 48 h filter, professional carriers, compare up to 3. `js/cargo.js` |
+| Edit a request not accepted yet (screen 07) | "Edit the request" on the parcel page while the traveller has not answered, and on open requests: contents, type, size, weight (up to the trip's limit), declared value, recipient, addresses, instructions. The amount paid does not change (number of parcels, insurance and payment stay). The traveller is notified. `js/tariffs.js`, `PATCH /api/parcels/{id}` |
+| Traveller (screens 08–09) | Mission figures (received, accepted, delivered, revenue, rating); distance and duration on each mission; ask the sender a question (sent as a message); start the mission; scan the shipment QR code at pickup and delivery (the recipient's code is still required); publish: estimated arrival, free volume, maximum detour, stops, preview; pause / resume a listing, edit it while no request is waiting or accepted. `js/carrier.js`, `trip_options` table |
+| Proof of delivery (§ 4.3) | The traveller adds a pickup photo, a delivery photo and the recipient's **signature drawn on the phone**; the sender sees them on the parcel page. The photos taken in the send form are sent to the server with the booking; the sender can add more while the parcel waits. Files are images only (JPEG/PNG/WebP, 5 MB, checked by their first bytes), 3 per kind, served only to the sender, the traveller and the team. `js/proof.js`, `routers/cargo.py`, `parcel_photos` table |
+| Messages (§ 7) | Send a photo in a conversation (with the typed text as caption); call the other person once their number is shared (accepted parcel). `message_photos` table |
+| Wallet (§ 8) | Summary: held in escrow, received, fees and commissions, refunds; history filtered by type (top-ups, payments, earnings, withdrawals, refunds); "Withdraw my earnings" for travellers. `js/wallet.js` |
+| Splash screen (§ 11) | Logo, a parcel on the road and the slogan « Votre colis, notre priorité ! », once per visit, skipped when the system asks for reduced motion (and in automated browsers, unless the address has `?splash`). |
+| Admin: zones and rates | New tab "Zones et tarifs": a default rule and rules per route (either direction): base + price per km × road distance, between a minimum and a maximum. The price hints shown to travellers and senders follow them; travellers still choose their price. Every change is in the audit log. `routers/tariffs.py`, `price_rules` table, `GET /api/pricing/rules` |
+| Admin: reports | New tab "Rapports": shipments, delivered, cancelled, amount and platform revenue over a period, shipments per day and per route; CSV exports of shipments, money movements and routes (opens in Excel; cells that would run as formulas are neutralised; each export is in the audit log). |
+
+The database only gains new tables (`trip_options`, `parcel_photos`, `message_photos`, `price_rules`): existing tables are unchanged, so no migration is needed.
+
+Also fixed on the way: for visitors who ask for reduced motion, the words of the home page title now appear without any animation (they were animated for 0.01 ms, and stayed invisible in a page drawn in the background until that animation ran).
+
+**Kept on the device** (not on the server yet): drafts, the delivery option and the "fragile" flag (sent to the traveller in the parcel notes), the business address book and returns, open requests, and in the static demo the photos and proof.
+
+**Check:** backend tests 55/55 (new: `test_trip_options.py`, `test_photos.py`, `test_tariffs.py`). Scenario scripts for each part in the demo and on the real server (two accounts, admin panel, downloads). All existing checks pass: `browser_checks.py`, `smart_checks.py` 47/47, `shop_checks.py` 30/30, `ecom_checks.py`, `responsive_checks.py` (0 blocking issues), `server_e2e.py`, `server_shop_e2e.py` 11/11, `server_smart_e2e.py`.
+
 ## 23 December 2026 — Responsive pass: every laptop size and display scaling
 
 The app was drawn for one window (1440 × 900). On other laptops it was cramped, cut off or stretched. With Windows display scaling the browser gets fewer CSS pixels than the screen has (a 1920 × 1080 laptop at 125 % gives about 1536 × 730, at 150 % about 1280 × 600), which explains "fine on one laptop, broken on another". Every page was measured automatically at 9 laptop sizes from 1024 × 640 to 2560 × 1300, three of them again with real display scaling (device pixel ratio 1.25 and 1.5), a tablet and two phones (360 and 390px), in French, English and Arabic, together with the dialogs, the shop and E-COM pages that need data, and the admin panel; the main screens were also checked by eye on screenshots.

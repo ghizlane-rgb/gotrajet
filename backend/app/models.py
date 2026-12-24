@@ -551,3 +551,40 @@ class LogisticsPass(Base):
     starts_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     ends_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class ParcelPhoto(Base):
+    """Photos of a parcel (GOTRAJET CARGO spec, § 4.3 and screen 03): the parcel itself (by the sender), proof of
+    pickup and delivery and the recipient's signature (by the traveller). Files live in the upload folder and are
+    served only to the sender, the traveller and the team."""
+    __tablename__ = "parcel_photos"
+    id: Mapped[str] = mapped_column(String(20), primary_key=True, default=lambda: new_id("PP"))
+    parcel_id: Mapped[str] = mapped_column(ForeignKey("parcels.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))  # parcel | pickup | delivery | signature
+    stored_name: Mapped[str] = mapped_column(String(80))
+    content_type: Mapped[str] = mapped_column(String(40))
+    uploaded_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class MessagePhoto(Base):
+    """A photo sent in the messages (GOTRAJET CARGO spec, § 7). The message keeps the caption as its text."""
+    __tablename__ = "message_photos"
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id"), primary_key=True)
+    stored_name: Mapped[str] = mapped_column(String(80))
+    content_type: Mapped[str] = mapped_column(String(40))
+
+
+class PriceRule(Base):
+    """Rates set by the team (GOTRAJET CARGO spec, admin "zones et tarifs"). A rule for a route (either direction)
+    wins over the default rule (from and to empty). The suggested price is base + per_km × road distance, kept
+    between min and max; the price hints shown to travellers and senders use it. Travellers still choose their price."""
+    __tablename__ = "price_rules"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    from_city: Mapped[str] = mapped_column(String(60), default="")
+    to_city: Mapped[str] = mapped_column(String(60), default="")
+    base_cents: Mapped[int] = mapped_column(Integer, default=2500)
+    per_km_cents: Mapped[int] = mapped_column(Integer, default=22)
+    min_cents: Mapped[int] = mapped_column(Integer, default=1000)
+    max_cents: Mapped[int] = mapped_column(Integer, default=200000)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)

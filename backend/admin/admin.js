@@ -237,6 +237,45 @@ const VIEWS = {
   },
 };
 
+/* Zones and rates, reports and CSV exports (GOTRAJET CARGO spec, admin) */
+const CITY_LIST = ["Casablanca", "Rabat", "Marrakech", "Agadir", "Fès", "Tanger", "Oujda", "Meknès"];
+const isoDay = (d) => d.toISOString().slice(0, 10);
+VIEWS.tariffs = async () => {
+  const { rules } = await api("/api/admin/price-rules");
+  const route = (r) => (r.from ? `${esc(r.from)} ↔ ${esc(r.to)}` : "<b>Par défaut</b> <small>tous les trajets sans règle</small>");
+  const cities = CITY_LIST.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  return `<h2>Zones et tarifs</h2>
+    <p class="muted">Prix conseillé = base + prix au km × distance routière, gardé entre le minimum et le maximum. Il sert aux conseils de prix affichés aux voyageurs et aux expéditeurs ; chaque voyageur reste libre de son prix. Une règle de trajet (dans les deux sens) passe avant la règle par défaut. Sans règle : 25 MAD + 0,22 MAD/km.</p>
+    ${table(["Trajet", "Base", "Par km", "Min", "Max", "Modifié", ""], rules.map((r) =>
+      `<tr><td>${route(r)}</td><td>${mad(r.base)}</td><td>${mad(r.perKm)}</td><td>${mad(r.min)}</td><td>${mad(r.max)}</td><td>${when(r.updatedAt)}</td><td class="actions">${act("Modifier", "rule-edit", r.id, "ghost", `data-rule='${esc(JSON.stringify(r))}'`)}${act("Supprimer", "rule-delete", r.id, "danger")}</td></tr>`), "Aucune règle : le calcul par défaut s’applique.")}
+    <h3>Ajouter ou modifier une règle</h3>
+    <form id="rule-form" class="rule-form">
+      <label>Départ<select name="from"><option value="">— Par défaut —</option>${cities}</select></label>
+      <label>Arrivée<select name="to"><option value="">— Par défaut —</option>${cities}</select></label>
+      <label>Base (MAD)<input name="base" type="number" min="0" max="5000" step="0.5" value="25" required></label>
+      <label>Par km (MAD)<input name="perKm" type="number" min="0" max="50" step="0.01" value="0.22" required></label>
+      <label>Minimum (MAD)<input name="min" type="number" min="0" max="5000" step="1" value="10" required></label>
+      <label>Maximum (MAD)<input name="max" type="number" min="1" max="20000" step="1" value="2000" required></label>
+      <button>Enregistrer</button>
+    </form>`;
+};
+VIEWS.reports = async () => {
+  const to = VIEWS.reportTo || isoDay(new Date());
+  const from = VIEWS.reportFrom || isoDay(new Date(Date.now() - 29 * 86400000));
+  const r = await api(`/api/admin/reports?from=${from}&to=${to}`);
+  const k = (v, l) => `<div class="kpi"><strong>${v}</strong><small>${l}</small></div>`;
+  const q = `from=${r.from}&to=${r.to}`;
+  const top = Math.max(1, ...r.days.map((d) => d.shipments));
+  return `<h2>Rapports</h2>
+    <form id="report-period" class="toolbar"><label>Du<input type="date" name="from" value="${esc(r.from)}" required></label><label>Au<input type="date" name="to" value="${esc(r.to)}" required></label><button>Afficher</button></form>
+    <div class="kpis">${[k(r.shipments, "Expéditions"), k(r.delivered, "Livrées"), k(r.cancelled, "Annulées ou refusées"), k(mad(r.amount), "Montant des expéditions"), k(mad(r.platformRevenue), "Revenu plateforme")].join("")}</div>
+    <div class="toolbar report-exports"><b>Exporter (CSV) :</b><a class="btn-link" href="/api/admin/export/parcels.csv?${q}">Expéditions</a><a class="btn-link" href="/api/admin/export/ledger.csv?${q}">Mouvements d’argent</a><a class="btn-link" href="/api/admin/export/routes.csv?${q}">Trajets</a></div>
+    ${r.days.length ? `<h3>Expéditions par jour</h3><div class="bars" role="img" aria-label="Expéditions par jour">${r.days.map((d) => `<span title="${esc(d.day)} : ${d.shipments}" style="height:${Math.round((d.shipments / top) * 100)}%"></span>`).join("")}</div>` : ""}
+    <h3>Par trajet</h3>
+    ${table(["Trajet", "Expéditions", "Livrées", "Annulées", "Montant"], r.routes.map((x) =>
+      `<tr><td>${esc(x.route)}</td><td>${x.shipments}</td><td>${x.delivered}</td><td>${x.cancelled}</td><td>${mad(x.amount)}</td></tr>`), "Aucune expédition sur la période.")}`;
+};
+
 async function show(name) {
   tab = name;
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
@@ -268,6 +307,22 @@ const ACTIONS = {
   "vehicle-activate": (b) => post(`/api/admin/vehicles/${b.dataset.id}/activate`, {}, "Véhicule débloqué"),
   "ticket-close": (b) => post(`/api/admin/tickets/${b.dataset.id}/close`, {}, "Ticket fermé"),
   "ecom-remove": (b) => withNote("Motif du retrait (envoyé au client) :", (note) => post(`/api/admin/ecom/requests/${b.dataset.id}/remove`, { note }, "Demande retirée")),
+  "rule-edit": (b) => {
+    const r = JSON.parse(b.dataset.rule);
+    const f = $("#rule-form");
+    f.from.value = r.from; f.to.value = r.to; f.base.value = r.base; f.perKm.value = r.perKm; f.min.value = r.min; f.max.value = r.max;
+    f.scrollIntoView({ behavior: "smooth", block: "center" });
+  },
+  "rule-delete": async (b) => {
+    if (!window.confirm("Supprimer cette règle ?")) return;
+    try {
+      await api(`/api/admin/price-rules/${b.dataset.id}`, { method: "DELETE" });
+      toast("Règle supprimée");
+      await show(tab);
+    } catch (e) {
+      if (e.message !== "auth") toast("Erreur : " + e.message);
+    }
+  },
   "setting-reset": (b) => post("/api/admin/ecom/settings", { values: { [b.dataset.id]: null } }, "Valeur par défaut rétablie"),
 };
 function withNote(question, fn) {
@@ -305,6 +360,21 @@ document.addEventListener("submit", async (e) => {
     });
     if (!Object.keys(values).length) return toast("Aucune modification.");
     return post("/api/admin/ecom/settings", { values }, "Paramètres enregistrés");
+  }
+  if (e.target.id === "rule-form") {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    if (Boolean(d.from) !== Boolean(d.to) || (d.from && d.from === d.to)) return toast("Choisissez deux villes différentes, ou aucune pour la règle par défaut.");
+    if (Number(d.min) > Number(d.max)) return toast("Le minimum dépasse le maximum.");
+    return post("/api/admin/price-rules", { from: d.from, to: d.to, base: Number(d.base), perKm: Number(d.perKm), min: Number(d.min), max: Number(d.max) }, "Règle enregistrée");
+  }
+  if (e.target.id === "report-period") {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    if (d.from > d.to) return toast("La date de début est après la date de fin.");
+    VIEWS.reportFrom = d.from;
+    VIEWS.reportTo = d.to;
+    return show("reports");
   }
   if (e.target.id === "user-search") {
     e.preventDefault();

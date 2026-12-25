@@ -16,10 +16,10 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from . import overrides
+from . import demo, overrides
 from .config import settings
 from .db import Base, SessionLocal, engine
-from .routers import account, admin, auth, cargo, ecom, logistics, market, shop, tariffs, wallet
+from .routers import account, admin, auth, cargo, community, ecom, logistics, market, shop, tariffs, wallet
 from .seed import ensure_admin, seed_logistics, seed_test_data
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -36,6 +36,13 @@ def _prepare_database() -> None:
         if os.getenv("SEED_TEST_DATA", "true" if not settings.is_prod else "false") == "true":
             seed_test_data(db)
             seed_logistics(db)
+        # Demo members and their history (app/demo.py): test servers on Vercel only, never in production
+        if demo.auto_enabled():
+            try:
+                demo.ensure(db)
+            except Exception:  # never keep the site from starting for demo data (a copy starting at the same
+                db.rollback()  # moment may have loaded it first: the ids are fixed, so the second insert fails)
+                log.warning("Demo data not loaded", exc_info=True)
 
 
 @asynccontextmanager
@@ -63,7 +70,7 @@ app = FastAPI(
 )
 
 for r in (auth.router, market.router, logistics.router, ecom.router, shop.router, wallet.router, account.router, admin.router,
-          cargo.router, tariffs.router):
+          cargo.router, tariffs.router, community.router):
     app.include_router(r)
 
 

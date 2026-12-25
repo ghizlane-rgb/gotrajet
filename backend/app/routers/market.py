@@ -15,7 +15,7 @@ from ..security import current_user, limiter
 from ..services import (
     ACTIVE, CITIES, balance_cents, cancellation_out, cancels_this_month, cents, ensure_subscription,
     is_verified_traveler, ledger, mad, normalize_phone, notify, parcel_for_sender, parcel_for_traveler, plan_out,
-    refund_escrow, release_escrow, transport_cents, trip_load, trip_out, trip_serves,
+    refund_escrow, release_escrow, transport_cents, trip_load, trip_out, trip_serves, trips_out,
 )
 
 router = APIRouter(prefix="/api", tags=["market"])
@@ -124,12 +124,10 @@ def search_trips(
     if date:
         q = q.where(Trip.date == date)
     trips = db.scalars(q.order_by(Trip.date, Trip.time).limit(500)).all()
+    matched = [(t, trip_serves(t.from_city, t.to_city, from_, to) if both else "direct") for t in trips]
+    matched = [(t, m) for t, m in matched if m]
     out = []
-    for t in trips:
-        match = trip_serves(t.from_city, t.to_city, from_, to) if both else "direct"
-        if not match:
-            continue
-        o = trip_out(db, t)
+    for (t, match), o in zip(matched, trips_out(db, [t for t, _ in matched])):  # a few queries for the whole list
         if o["freeSeats"] > 0:
             out.append({**o, "match": match})
         if len(out) >= 200:
@@ -220,7 +218,7 @@ def delete_alert(alert_id: str, user: User = Depends(current_user), db: Session 
 @router.get("/me/trips")
 def my_trips(user: User = Depends(current_user), db: Session = Depends(get_db)):
     trips = db.scalars(select(Trip).where(Trip.traveler_id == user.id).order_by(Trip.date.desc())).all()
-    return {"trips": [trip_out(db, t) for t in trips]}
+    return {"trips": trips_out(db, list(trips))}
 
 
 def _own_trip(db: Session, trip_id: str, user: User) -> Trip:

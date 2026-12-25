@@ -1,5 +1,34 @@
 # GOTRAJET — Changes
 
+## 25 December 2026 — Demo members: a living test site
+
+To show GOTRAJET working as a real service, the test server now has about fifty fictional members of every kind, with months of history. Nothing was removed and real accounts are never touched.
+
+| Kind | Members | What they did |
+| --- | --- | --- |
+| Senders | 16 | Parcels at every stage (waiting for an answer, accepted, on the road, delivered, cancelled, refused), conversations with their travellers, reviews, route alerts, E-COM requests with offers, support tickets, top-ups by card or cash agency |
+| Travellers | 14 | Verified identity, monthly subscription paid, past and upcoming trips (some with stops, estimated arrival, free volume), requests to answer, earnings and withdrawals, offers on E-COM requests, reviews received and given, one cancellation with a pending claim |
+| Shops | 5 | A shop each (Casablanca, Agadir, Fès, Rabat, Marrakech) and orders: delivered (with cash on delivery paid back), on the way, waiting for a driver's answer, cancelled; same-city and intercity (relay) deliveries |
+| Delivery drivers | 8 | Guarantee locked, positions in their city, deliveries done and paid, new requests to accept |
+| Carriers | 4 | Trucks, "Honda" flatbeds and vans in the logistics directory, empty returns and space left, customers' loading requests (waiting, accepted, declined) |
+| Companies | 3 | GOTRAJET Pro pass, loading requests, goods sent through E-COM |
+
+Messages are in French, Moroccan Arabic and English. Every amount follows the real rules: money held when a parcel is booked, released minus the commission at delivery, refunded on cancellation; nobody's balance is negative; reviews only on delivered parcels, between the two people who shared them; contacts only between people who shared a parcel. A complaint is open, another settled.
+
+- **Where:** loaded by itself when a Vercel test server starts (`SEED_DEMO_DATA`, on by default there), **never in production** (`ENV=prod`). Locally: `python -m backend.app.demo load` (or `remove`, `status`). `backend/app/demo.py`
+- **Log in as a member:** admin panel → new tab **Données de démo**: counts, the most active member of each kind, and the shared password (`demo1234`). E-mails end with `@demo.gotrajet.test`.
+- **Remove it:** the same tab, "Retirer les données de démo". Demo ids start with `U0`, which real ids never contain, so exactly the demo accounts and what is attached to them go (also a booking a real member made on a demo trip, with its payment). Once removed, it does not come back by itself; the button loads it again.
+- **Always current:** when a demo trip, E-COM request or freight trip date has passed, it moves forward by whole weeks at the next start, so the market never looks empty.
+
+Also added:
+
+- **Real reviews for everyone** (server only): the home page shows the latest good reviews written by senders after a delivery (one per traveller and author) instead of the sample ones, and a trip's "Avis du voyageur" page lists that traveller's reviews; open to visitors. Authors appear by first name and initial. `GET /api/reviews/recent`, `GET /api/trips/{id}/reviews`, `js/community.js`, `routers/community.py`
+- **Faster trip list:** the website reloads the list of trips every 30 seconds, and each trip cost about seven database queries (rating, load, verification, deliveries, options). The list is now built with six queries in all, whatever its length, with exactly the same result (checked trip by trip). Same for "My trips".
+- **Mixed scripts in messages:** a French message in the Arabic layout (or the other way round) keeps its punctuation where it was written; same for names and reviews.
+- **Breadcrumb** of the traveller reviews page showed its raw address ("traveler-reviews"); it now says "Avis du voyageur".
+
+**Check:** backend tests 57/57 (new: `test_demo.py`: load, every kind of member logs in and finds their history, public reviews, removal leaves real accounts and balances as they were, start-up rules, dates moving forward). The demo data was also generated for every other hour of two days (including New Year's Day): nothing dated in the future, no negative balance, every parcel's steps in order. A walk through the site as a visitor and as each kind of member (French, Arabic on a phone, English) shows no error, no untranslated text and no overflow. All existing checks pass: `browser_checks.py` (456 screens, 25 flows), `smart_checks.py` 47/47, `shop_checks.py` 30/30, `ecom_checks.py`, `responsive_checks.py` (0 issues), `server_e2e.py`, `server_shop_e2e.py` 11/11, `server_smart_e2e.py`.
+
 ## 24 December 2026 — GOTRAJET CARGO specification: the missing features
 
 The specification "GOTRAJET CARGO" (cahier des charges) was compared screen by screen with the app. The name stays GOTRAJET and nothing was removed: every feature below is **added** to the existing pages, in French, English and Arabic, on laptops and phones, in the local demo and with the real backend.

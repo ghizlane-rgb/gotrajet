@@ -259,6 +259,19 @@ VIEWS.tariffs = async () => {
       <button>Enregistrer</button>
     </form>`;
 };
+/* Demo members and their history (backend/app/demo.py): see, load, remove */
+VIEWS.demo = async () => {
+  const d = await api("/api/admin/demo-data");
+  const KIND = { sender: "Expéditeur", traveler: "Voyageur", merchant: "Commerçant", courier: "Livreur", carrier: "Transporteur", company: "Entreprise" };
+  const k = (v, l) => `<div class="kpi"><strong>${v}</strong><small>${l}</small></div>`;
+  const state = d.loaded ? "<span class=\"badge approved\">Chargées</span>" : d.removed ? "<span class=\"badge rejected\">Retirées</span>" : "<span class=\"badge pending\">Non chargées</span>";
+  return `<h2>Données de démo ${state}</h2>
+    <p class="muted">Une cinquantaine de membres fictifs de chaque type (expéditeurs, voyageurs, commerçants, livreurs, transporteurs, entreprises) avec des mois d’historique : trajets, colis à toutes les étapes, conversations, avis, demandes E-COM et offres, commandes de boutique, retours à vide, portefeuilles. Leurs e-mails finissent par <code>@${esc(d.domain)}</code> et leurs identifiants commencent par <code>U0</code> : « Retirer » supprime exactement ces comptes et tout ce qui s’y rattache, rien d’autre. Jamais en production.</p>
+    ${d.loaded ? `<div class="kpis">${[k(d.users, "Comptes"), k(d.trips, "Trajets"), k(d.parcels, "Colis"), k(d.messages, "Messages"), k(d.reviews, "Avis")].join("")}</div>
+    <h3>Se connecter comme un membre</h3><p class="muted">Mot de passe de tous les comptes de démo : <code>${esc(d.password)}</code></p>
+    ${table(["Type", "Nom", "E-mail"], d.accounts.map((a) => `<tr><td>${esc(KIND[a.kind] || a.kind)}</td><td>${esc(a.name)}</td><td><code>${esc(a.email)}</code></td></tr>`))}` : ""}
+    <div class="toolbar" style="margin-top:16px">${d.loaded ? act("Retirer les données de démo", "demo-remove", "demo", "danger") : d.allowed ? act("Charger les données de démo", "demo-load", "demo") : "<span class=\"muted\">Désactivé en production.</span>"}</div>`;
+};
 VIEWS.reports = async () => {
   const to = VIEWS.reportTo || isoDay(new Date());
   const from = VIEWS.reportFrom || isoDay(new Date(Date.now() - 29 * 86400000));
@@ -318,6 +331,27 @@ const ACTIONS = {
     try {
       await api(`/api/admin/price-rules/${b.dataset.id}`, { method: "DELETE" });
       toast("Règle supprimée");
+      await show(tab);
+    } catch (e) {
+      if (e.message !== "auth") toast("Erreur : " + e.message);
+    }
+  },
+  "demo-load": async () => {
+    try {
+      await api("/api/admin/demo-data", { method: "POST" });
+      toast("Données de démo chargées");
+      await refreshStats();
+      await show(tab);
+    } catch (e) {
+      if (e.message !== "auth") toast("Erreur : " + e.message);
+    }
+  },
+  "demo-remove": async () => {
+    if (!window.confirm("Supprimer tous les comptes de démo et leur historique ? Elles ne reviendront pas d’elles-mêmes.")) return;
+    try {
+      await api("/api/admin/demo-data", { method: "DELETE" });
+      toast("Données de démo retirées");
+      await refreshStats();
       await show(tab);
     } catch (e) {
       if (e.message !== "auth") toast("Erreur : " + e.message);

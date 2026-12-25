@@ -913,3 +913,73 @@ body.dark .wl-icon {
     animation: none;
   }
 }
+
+/* ---------- Reviews after delivery (community.js, server only) ---------- */
+.cm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cm-badge svg {
+  width: 14px;
+  height: 14px;
+}
+.cm-grid .review-card blockquote {
+  overflow-wrap: anywhere;
+}
+.cm-list {
+  display: grid;
+  gap: 12px;
+}
+.cm-list .panel {
+  margin: 0;
+}
+.cm-review-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cm-review-head > .avatar {
+  flex: none;
+}
+.cm-review-head > span:not(.avatar) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.cm-review-head small {
+  color: var(--muted, #64748b);
+}
+.cm-review-head .review-stars {
+  margin: 0;
+  white-space: nowrap;
+}
+.cm-review p {
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+.cm-loading,
+.cm-empty {
+  margin: 0;
+  color: var(--muted, #64748b);
+}
+@media (max-width: 480px) {
+  .cm-review-head {
+    flex-wrap: wrap;
+  }
+  .cm-review-head .review-stars {
+    width: 100%;
+    padding-inline-start: 52px;
+  }
+}
+
+/* Messages and names written in another script than the page (French in Arabic, Arabic in French):
+   each one takes the direction of its own text, so punctuation stays where the writer put it. */
+.chat-body .bubble,
+.conversation b,
+.conversation small,
+.chat-header span,
+.review-card blockquote,
+.cm-review p {
+  unicode-bidi: plaintext;
+}

@@ -339,14 +339,15 @@ def delivered_count(db: Session, traveler_id: str) -> int:
     ) or 0)
 
 
-def trip_out(db: Session, t: Trip, ratings: dict | None = None) -> dict:
+def trip_out(db: Session, t: Trip, ratings: dict | None = None, pre: dict | None = None) -> dict:
+    """pre: the same facts computed for many trips at once (trips_out), so a list costs a few queries, not ~7 a trip."""
     rating, reviews = (ratings or {}).get(t.traveler_id) or rating_of(db, t.traveler_id)
-    used, _ = trip_load(db, t)
+    used = pre["used"] if pre else trip_load(db, t)[0]
     _, km = road_path(t.from_city, t.to_city)
     return {
         # Trust facts computed from real records, never typed in by the traveller
-        "verified": is_verified_traveler(db, t.traveler),
-        "deliveries": delivered_count(db, t.traveler_id),
+        "verified": pre["verified"] if pre else is_verified_traveler(db, t.traveler),
+        "deliveries": pre["deliveries"] if pre else delivered_count(db, t.traveler_id),
         "memberSince": iso(t.traveler.created_at),
         "distanceKm": km,
         "id": t.id,
@@ -370,13 +371,43 @@ def trip_out(db: Session, t: Trip, ratings: dict | None = None) -> dict:
         "reviews": reviews,
         "duration": "—",
         "photo": 0,
-        **trip_options_out(db, t),
+        **trip_options_out(db, t, *((pre["option"],) if pre else ())),
     }
 
 
-def trip_options_out(db: Session, t: Trip) -> dict:
+def trips_out(db: Session, trips: list[Trip]) -> list[dict]:
+    """trip_out for a list of trips with six queries in all (the website reloads the trip list every 30 s)."""
+    if not trips:
+        return []
+    ids, people = [t.id for t in trips], {t.traveler_id for t in trips}
+    ratings = {uid: (0.0, 0) for uid in people}
+    for uid, avg, count in db.execute(select(Review.target_id, func.avg(Review.rating), func.count(Review.id))
+                                      .where(Review.target_id.in_(people)).group_by(Review.target_id)):
+        ratings[uid] = (round(float(avg), 1) if avg else 0.0, int(count or 0))
+    used = dict(db.execute(select(Parcel.trip_id, func.coalesce(func.sum(Parcel.quantity), 0))
+                           .where(Parcel.trip_id.in_(ids), Parcel.status.in_(ACTIVE)).group_by(Parcel.trip_id)).all())
+    done = dict(db.execute(select(Trip.traveler_id, func.count(Parcel.id)).join(Parcel, Parcel.trip_id == Trip.id)
+                           .where(Trip.traveler_id.in_(people), Parcel.status == "delivered").group_by(Trip.traveler_id)).all())
+    latest: dict[tuple[str, str], str] = {}  # same rule as verification_state: the newest document of each kind counts
+    for d in db.scalars(select(VerificationDoc).where(VerificationDoc.user_id.in_(people)).order_by(VerificationDoc.created_at)):
+        latest[(d.user_id, d.kind)] = d.status
+    options = {o.trip_id: o for o in db.scalars(select(TripOption).where(TripOption.trip_id.in_(ids)))}
+    out = []
+    for t in trips:
+        verified = bool(t.traveler.phone_verified) and all(latest.get((t.traveler_id, k)) == "approved"
+                                                           for k in TRAVELER_REQUIRED_DOCS)
+        out.append(trip_out(db, t, ratings, {"used": int(used.get(t.id, 0)), "verified": verified,
+                                            "deliveries": int(done.get(t.traveler_id, 0)), "option": options.get(t.id)}))
+    return out
+
+
+_UNSET = object()
+
+
+def trip_options_out(db: Session, t: Trip, o=_UNSET) -> dict:
     """Listing details added by the GOTRAJET CARGO spec (screen 09); empty values when none were given."""
-    o = db.get(TripOption, t.id)
+    if o is _UNSET:
+        o = db.get(TripOption, t.id)
     return {
         "paused": bool(o and o.paused),
         "arrival": o.arrival if o else "",
